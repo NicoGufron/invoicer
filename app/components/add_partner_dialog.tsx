@@ -20,14 +20,18 @@ export default function AddPartnerDialog({id} : DialogProps) {
 
     const { isLoadingCreatePartner, createPartner } = usePartnerStore();
 
+    const [closeDialog, setCloseDialog] = useState(false);
+
     const handleAddPartner = async () => {
         const res = await createPartner(payload)
 
-        if (res) toast.success("Partner successfully added");
+        if (res) {
+            toast.success("Partner successfully added");
+            setCloseDialog(false);
+        }
     }
 
     const [payload, setPayload] = useState<CreatePartnerPayload>({
-        user_id: 1,
         name: "",
         email: "",
         phone: "",
@@ -43,7 +47,7 @@ export default function AddPartnerDialog({id} : DialogProps) {
     }
 
     return (
-        <Dialog>
+        <Dialog open={closeDialog} onOpenChange={setCloseDialog}>
             <DialogTrigger asChild>
                 <Button variant="default">Add New Partner</Button>
             </DialogTrigger>

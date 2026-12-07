@@ -106,9 +106,23 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
                 const width = image.naturalWidth * scale;
                 const height = image.naturalHeight * scale;
-                const format = logoData.startsWith("data:image/jpeg") ? "JPEG" : "PNG";
 
-                pdf.addImage(logoData, format, margin, 10, width, height);
+                // jsPDF only reads JPEG and PNG. Redraw anything else (e.g. WebP) as PNG.
+                let pdfLogo = logoData;
+                let format: "JPEG" | "PNG" = "PNG";
+                if (logoData.startsWith("data:image/jpeg") || logoData.startsWith("data:image/jpg")) {
+                    format = "JPEG";
+                } else if (!logoData.startsWith("data:image/png")) {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = image.naturalWidth;
+                    canvas.height = image.naturalHeight;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) throw new Error("Could not convert logo for PDF");
+                    ctx.drawImage(image, 0, 0);
+                    pdfLogo = canvas.toDataURL("image/png");
+                }
+
+                pdf.addImage(pdfLogo, format, margin, 10, width, height);
             }
             pdf.setCharSpace(0.5);
             pdf.setFont("Jakarta", "normal");
@@ -351,7 +365,9 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
     useEffect(() => {
 
-        if (!userCompany) return;
+        // Company defaults only fill in new invoices. When editing, the invoice keeps
+        // the details and notes it was saved with.
+        if (!userCompany || id) return;
 
         updateInvoice({
             companyName: userCompany.companyName,
@@ -597,7 +613,8 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
     const getPartners = usePartnerStore((s) => s.getPartners);
     const storedPartners = usePartnerStore((s) => s.partners);
     const partners: PartnerOption[] = demo ? DEMO_PARTNERS : storedPartners;
-    const selectedPartner = partners.find((partner) => partner.id === invoice.partnerId) ?? null;
+    // Compare as numbers: depending on the column type the id can arrive as a string.
+    const selectedPartner = partners.find((partner) => Number(partner.id) === Number(invoice.partnerId)) ?? null;
 
     useEffect(() => {
         if (!demo) void getPartners();

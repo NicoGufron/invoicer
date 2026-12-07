@@ -26,14 +26,29 @@ export default function Settings() {
     const [defaultCurrency, setDefaultCurrency] = useState("");
     
     const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [logoRemoved, setLogoRemoved] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
     const logoUrl = useInvoiceStore((s) => s.invoice.logoUrl);
     const setLogo = useInvoiceStore((s) => s.setLogo);
     const saveLogo = useInvoiceStore((s) => s.saveLogo);
+    const removeLogo = useInvoiceStore((s) => s.removeLogo);
+    const getLogo = useInvoiceStore((s) => s.getLogo);
 
     useEffect(() => {
         getCompany();
     }, [getCompany])
+
+    useEffect(() => {
+        getLogo();
+    }, [getLogo])
+
+    const handleRemoveLogo = () => {
+        setLogo(null);
+        setLogoFile(null);
+        setLogoRemoved(true);
+        // Clear the input so picking the same file again still fires onChange.
+        if (fileRef.current) fileRef.current.value = "";
+    }
 
     const handleChange = (key: keyof CompanyData, e: any) => {
         setCompanyTermsAndNotes(prev => ({
@@ -49,7 +64,17 @@ export default function Settings() {
 
         if (logoFile) {
             const resLogo = await saveLogo(logoFile);
-            if (resLogo) toast.success("Logo updated");
+            if (resLogo) {
+                toast.success("Logo updated");
+                setLogoFile(null);
+                setLogoRemoved(false);
+            }
+        } else if (logoRemoved) {
+            const resLogo = await removeLogo();
+            if (resLogo) {
+                toast.success("Logo removed");
+                setLogoRemoved(false);
+            }
         }
 
         if (res) toast.success("Changes saved",);
@@ -100,6 +125,7 @@ export default function Settings() {
         reader.onload = () => {
             setLogo(reader.result as string);
             setLogoFile(file);
+            setLogoRemoved(false);
         };
         reader.readAsDataURL(file);
     };
@@ -123,7 +149,8 @@ export default function Settings() {
                                 <div className="relative w-fit">
                                     <img src={logoUrl} alt="logo" className="h-50 w-50 object-cover rounded border border-border"></img>
                                     <button
-                                        onClick={() => setLogo(null)}
+                                        type="button"
+                                        onClick={handleRemoveLogo}
                                         className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center"
                                     >
                                         <X size={10} />

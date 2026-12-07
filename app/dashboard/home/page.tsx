@@ -1,9 +1,10 @@
 import RecentInvoicesDashboard from "@/app/components/recent_invoices_dashboard";
+import DashboardStats from "@/app/components/dashboard_stats";
+import { DashboardInvoice } from "@/lib/dashboard-stats";
 import { useAuthStore } from "@/app/stores/auth.store";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Table, TableHeader } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from "@/lib/server";
 import { AlertCircle, AlertCircleIcon, ArrowRight, Banknote, Info } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +14,16 @@ export default async function Home() {
     const supabase = await createClient();
 
     const user = await supabase.auth.getUser();
+
+    // Only the columns the dashboard needs. Totals are calculated in the browser
+    // (see DashboardStats) so "overdue" uses the user's own date.
+    const { data: invoiceRows, error: invoiceError } = user.data.user
+        ? await supabase
+            .from("invoices")
+            .select("id, invoice_number, status, total_amount, currency, issue_date, due_date, paid_at, partners ( name )")
+            .eq("user_id", user.data.user.id)
+        : { data: null, error: null };
+    const invoices = (invoiceRows ?? []) as unknown as DashboardInvoice[];
 
     return (
         <div className="p-6">
@@ -38,30 +49,12 @@ export default async function Home() {
             </div>
             <div className="my-5">
                 <p className="text-xl font-bold text-[var(--primary)]">Dashboard</p>
-                <Tabs defaultValue={"today"} className="w-full mt-2.5">
-                    <TabsList defaultValue={"today"}>
-                        <TabsTrigger value={"today"}>Today</TabsTrigger>
-                        <TabsTrigger value={"weekly"}>7 Days</TabsTrigger>
-                        <TabsTrigger value={"monthly"}>30 Days</TabsTrigger>
-                        <TabsTrigger value={"threemonth"}>90 Days</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="today">
-                        <div className="grid grid-cols-3 gap-5">
-                            <div className="flex flex-col justify-between border border-input rounded-lg p-5 bg-[var(--card)] space-y-2.5 hover:-translate-y-1 transition-all hover:shadow-lg">
-                                <p className="font-bold text-sm text-[var(--primary)]">Payments Due</p>
-                                <p className="text-2xl font-bold">$18,101</p>
-                            </div>
-                            <div className="flex flex-col justify-between border border-input rounded-lg p-5 bg-[var(--card)] space-y-2.5 hover:-translate-y-1 transition-all hover:shadow-lg">
-                                <p className="font-bold text-sm text-[var(--primary)]">Total to be paid</p>
-                                <p className="text-2xl font-bold">$18,101</p>
-                            </div>
-                            <div className="flex flex-col justify-between border border-input rounded-lg p-5 bg-[var(--card)] space-y-2.5 hover:-translate-y-1 transition-all hover:shadow-lg">
-                                <p className="font-bold text-sm text-[var(--primary)]">Collected</p>
-                                <p className="text-2xl font-bold">$18,101</p>
-                            </div>
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                {invoiceError ? (
+                    // Most likely cause: the paid_at column has not been added yet.
+                    <p className="mt-2.5 text-sm text-red-600">Could not load your invoice totals: {invoiceError.message}</p>
+                ) : (
+                    <DashboardStats invoices={invoices}></DashboardStats>
+                )}
             </div>
             <hr className="my-5"></hr>
             <div className="">

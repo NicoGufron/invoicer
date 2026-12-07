@@ -5,6 +5,8 @@ import { useInvoiceStore } from "../stores/invoice.store";
 import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import { useEffect } from "react";
 import { formatDate } from "date-fns/format";
+import { fmt } from "@/lib/utils";
+import { getDisplayStatus, STATUS_CLASS, STATUS_LABEL } from "@/lib/invoice-status";
 
 export default function RecentInvoicesDashboard() {
 
@@ -20,10 +22,17 @@ export default function RecentInvoicesDashboard() {
         { accessorKey: "invoice_number", header: "Invoice Number" },
         { accessorKey: "partners.name", header: "Partner" },
         { accessorKey: "currency", header: "Currency", cell: ({ row }) => !row.original.currency ? "-" : row.original.currency },
-        { accessorKey: "total_amount", header: "Amount" },
+        { accessorKey: "total_amount", header: "Amount", cell: ({ row }) => fmt(Number(row.original.total_amount) || 0, row.original.currency ?? undefined) },
         { accessorKey: "issue_date", header: "Issue Date", cell: ({ row }) => formatDate(row.original.issue_date, "dd-MM-yyyy") },
         { accessorKey: "due_date", header: "Due Date", cell: ({ row }) => formatDate(row.original.due_date, "dd-MM-yyyy") },
-        { accessorKey: "status", header: "Status" }
+        {
+            accessorKey: "status",
+            header: "Status",
+            cell: ({ row }) => {
+                const status = getDisplayStatus(row.original.status, row.original.due_date);
+                return <span className={`rounded-lg px-3 py-1 text-xs ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>;
+            }
+        }
     ];
 
     const table = useReactTable({

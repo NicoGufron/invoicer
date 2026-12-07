@@ -45,7 +45,7 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
             {/* Minimal top rule — single pixel, neutral */}
             <div className="h-2 w-full bg-[var(--primary)] flex-shrink-0" />
 
-            <div className="flex min-h-0 flex-1 flex-col px-14 py-12 overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 xl:px-14 xl:py-12">
 
                 {/* Header: company left, invoice number right */}
                 <div className="flex justify-between items-start mb-14">
@@ -105,7 +105,8 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
                 </div>
 
                 {/* Line items table */}
-                <table className="w-full mb-8 text-sm">
+                <div className="mb-8 overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-sm">
                     <thead>
                         <tr className="border-b border-[#e8e8e8]">
                             {["Name", "Description", "Qty", "Discount", "Rate", "Amount"].map((h, i) => (
@@ -154,6 +155,7 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
                         )}
                     </tbody>
                 </table>
+                </div>
 
                 {/* Totals */}
                 <div className="flex justify-end mb-12">
@@ -189,7 +191,7 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
 
                 {/* Notes & Terms */}
                 {/* {(invoice.notes || invoice.terms) && ( */}
-                <div className="mt-auto pt-6 border-t border-[#ebebeb] grid grid-cols-2 gap-8">
+                <div className="mt-auto grid grid-cols-1 gap-4 border-t border-[#ebebeb] pt-6 sm:grid-cols-2 sm:gap-8">
                     {/* {invoice.notes && ( */}
                     <div>
                         <div className="text-[9px] uppercase tracking-[0.15em] text-[#bbb] mb-2">Notes</div>

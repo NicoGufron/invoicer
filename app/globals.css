@@ -167,26 +167,17 @@ body {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0;
+  grid-template-columns: 1fr;
+  gap: 0 1.5rem;
   position: relative;
 }
 
 .step {
   position: relative;
-  padding-right: 32px;
+  padding: 2rem 0;
 }
 
 .step-connector {
-  position: absolute;
-  top: 55px;
-  right: 0;
-  left: 30px;
-  height: 2px;
-  background: rgba(255,255,255,0.04);
-}
-
-.step:last-child .step-connector {
   display: none;
 }
 
@@ -213,4 +204,34 @@ body {
   color: var(--white);
   line-height: 1.65;
   font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .step {
+    padding-right: 32px;
+  }
+
+  .step-connector {
+    display: block;
+    position: absolute;
+    top: 55px;
+    right: 0;
+    left: 30px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .step:last-child .step-connector {
+    display: none;
+  }
 }

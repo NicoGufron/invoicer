@@ -5,8 +5,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function fmt(n: number, currency: string = "USD") {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency}).format(n);
+export const DEFAULT_CURRENCY = "IDR";
+
+export function fmt(n: number, currency: string = DEFAULT_CURRENCY) {
+  // Rupiah is written the Indonesian way with no decimals: "Rp 1.500.000".
+  if (currency === "IDR") {
+    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+  }
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency }).format(n);
 }
 
 export function formatDate(d: string) {

@@ -1,9 +1,9 @@
 "use client";
 
 import AddPartnerDialog from "@/app/components/add_partner_dialog";
-import { usePartnerStore } from "@/app/stores/partner.store";
+import { PartnerType, usePartnerStore } from "@/app/stores/partner.store";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,8 +11,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createClient } from "@/lib/client";
 import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
-import { CheckIcon, ChevronDown, ChevronsUpDownIcon, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CheckIcon, ChevronDown, ChevronsUpDownIcon, Eye, Pencil, Search, Trash } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+
+const TYPE_OPTIONS: { value: PartnerType | "All", label: string }[] = [
+    { value: "All", label: "All types" },
+    { value: "Client", label: "Client" },
+    { value: "Supplier", label: "Supplier" },
+    { value: "Both", label: "Both" },
+];
 
 export default function PartnerPage() {
 
@@ -22,6 +30,16 @@ export default function PartnerPage() {
 
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState("");
+
+    const [typeFilter, setTypeFilter] = useState<PartnerType | "All">("All");
+    const [openTypeFilter, setOpenTypeFilter] = useState(false);
+
+    // A "Both" partner is a client and a supplier, so it shows under either filter.
+    const filteredPartners = useMemo(() => {
+        if (typeFilter === "All") return partners;
+        if (typeFilter === "Both") return partners.filter((p) => p.type === "Both");
+        return partners.filter((p) => p.type === typeFilter || p.type === "Both");
+    }, [partners, typeFilter]);
 
     useEffect(() => {
         const fetchPartners = async () => {
@@ -49,9 +67,13 @@ export default function PartnerPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuGroup>
-                                <DropdownMenuItem>Edit Partner</DropdownMenuItem>
-                                <DropdownMenuItem>View Detail Partner</DropdownMenuItem>
-                                <DropdownMenuItem variant="destructive">Delete Partner</DropdownMenuItem>
+                                <DropdownMenuItem>
+                                    <Pencil/>Edit Partner
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                    <Eye/>View Detail Partner</DropdownMenuItem>
+                                <DropdownMenuItem variant="destructive">
+                                    <Trash/>Delete Partner</DropdownMenuItem>
                             </DropdownMenuGroup>
                         </DropdownMenuContent>
 
@@ -62,7 +84,7 @@ export default function PartnerPage() {
     ]
 
     const table = useReactTable({
-        data: partners,
+        data: filteredPartners,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -92,18 +114,26 @@ export default function PartnerPage() {
                 </div>
                 <div className="flex flex-col gap-2.5">
                     <p className="text-xs">Company Type</p>
-                    <Popover>
-
+                    <Popover open={openTypeFilter} onOpenChange={setOpenTypeFilter}>
                         <PopoverTrigger asChild>
-                            <Button variant="outline" role="combobox" className="justify-between">Choose company type <ChevronsUpDownIcon></ChevronsUpDownIcon></Button>
+                            <Button variant="outline" role="combobox" className="justify-between">
+                                {TYPE_OPTIONS.find((o) => o.value === typeFilter)?.label}
+                                <ChevronsUpDownIcon></ChevronsUpDownIcon>
+                            </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[var(--radix-popover-trigger-width)]">
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                             <Command>
                                 <CommandList>
-                                    <CommandInput></CommandInput>
-                                    <CommandEmpty>Type not found</CommandEmpty>
                                     <CommandGroup>
-                                        <CommandItem>Client <CheckIcon></CheckIcon></CommandItem>
+                                        {TYPE_OPTIONS.map((option) => (
+                                            <CommandItem key={option.value} value={option.value} onSelect={() => {
+                                                setTypeFilter(option.value);
+                                                setOpenTypeFilter(false);
+                                            }}>
+                                                {option.label}
+                                                <CheckIcon className={cn("ml-auto", typeFilter === option.value ? "opacity-100" : "opacity-0")}></CheckIcon>
+                                            </CommandItem>
+                                        ))}
                                     </CommandGroup>
                                 </CommandList>
                             </Command>

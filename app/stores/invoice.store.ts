@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "./auth.store";
+import { INVOICE_STATUS, InvoiceStatus } from "@/lib/invoice-status";
+import { DEFAULT_CURRENCY } from "@/lib/utils";
 export interface LineItem {
     id: string,
     name: string,
@@ -14,6 +16,7 @@ export interface LineItem {
 }
 
 export interface InvoiceData {
+    id?: number,
     userId: string,
     invoiceNumber: string,
     issueDate: string,
@@ -35,9 +38,22 @@ export interface InvoiceData {
     notes: string,
     terms: string,
     currency?: string,
+    status?: InvoiceStatus | string,
+    paidAt?: string | null,
 }
 
 const uid = () => crypto.randomUUID();
+
+// Same maths as the preview and the PDF: each line is quantity x rate minus its discount.
+export const calcLineAmount = (item: LineItem) => {
+    const gross = item.quantity * item.rate;
+    if (!item.discount) return gross;
+    const discount = item.discountType === "percentage" ? gross * (item.discount / 100) : item.discount;
+    return gross - discount;
+}
+
+export const calcInvoiceTotal = (items: LineItem[]) =>
+    items.reduce((sum, item) => sum + calcLineAmount(item), 0);
 const year = new Date().getFullYear();
 
 const defaultInvoice: InvoiceData = {
@@ -69,7 +85,9 @@ const defaultInvoice: InvoiceData = {
     discountRate: 0,
     notes: "",
     terms: "",
-    currency: "USD",
+    currency: DEFAULT_CURRENCY,
+    status: INVOICE_STATUS.DRAFT,
+    paidAt: null,
 }
 
 const mappingInvoice = (raw: any): InvoiceData => ({
@@ -89,7 +107,9 @@ const mappingInvoice = (raw: any): InvoiceData => ({
     discountRate: raw.discount_rate,
     notes: raw.notes,
     terms: raw.terms,
-    currency: raw.currency,
+    currency: raw.currency ?? DEFAULT_CURRENCY,
+    status: raw.status ?? INVOICE_STATUS.DRAFT,
+    paidAt: raw.paid_at ?? null,
 })
 
 export type CreateInvoicePayload = Omit<InvoiceData, 'id' | 'created_at' | 'updated_at'>
@@ -106,13 +126,15 @@ interface InvoiceStore {
 
     setLogo: (url: string | null) => void;
     saveLogo: (file: File) => Promise<boolean>;
-    getLogo: () => void;
+    removeLogo: () => Promise<boolean>;
+    getLogo: () => Promise<void>;
 
     resetInvoice: () => void;
 
     saveDraftInvoice: (id?: string) => Promise<boolean>;
     saveAndSendInvoice: (payload: InvoiceData, email: string) => void;
     deleteInvoice: (invoiceId: number) => Promise<boolean>;
+    updateInvoiceStatus: (invoiceId: number, status: InvoiceStatus) => Promise<boolean>;
 
     getInvoices: () => void;
     getInvoice: (id: string) => void;
@@ -173,17 +195,31 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
     getLogo: async () => {
         const supabase = createClient();
         try {
-            const { data : company} = await supabase.from('company_profile').select('company_logo').single();
-            if (company) {
-                const { data } = supabase.storage.from('logo').getPublicUrl(company.company_logo);
-                set((state) => ({
-                    invoice: {
-                        ...state.invoice,
-                        logoUrl: data?.publicUrl
-                    }
-                }))
-            }
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return;
+
+            const { data: company, error } = await supabase
+                .from('company_profile')
+                .select('company_logo')
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            // No logo saved yet: keep logoUrl null so the upload button shows
+            // instead of a broken image pointing at ".../logo/null".
+            const logoUrl = company?.company_logo
+                ? supabase.storage.from('logo').getPublicUrl(company.company_logo).data.publicUrl
+                : null;
+
+            set((state) => ({
+                invoice: {
+                    ...state.invoice,
+                    logoUrl,
+                }
+            }))
         } catch (error) {
+            console.error(error);
             toast.error("Failed to fetch logo");
         }
     },
@@ -203,24 +239,93 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
 
         try {
             const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return false;
-
-            const ext = file.name.split('.').pop();
-            const path = `${user.id}/${Date.now()}.${ext}`;
-
-            const { error } = await supabase.storage.from('logo').upload(path, file);
-            if (error) {
-                toast.error("Failed to upload logo");
-                console.error(error);
+            if (!user) {
+                toast.error("You must be logged in");
                 return false;
             }
 
-            await supabase.from('company_profile').update({ company_logo: path }).eq('user_id', user.id);
+            // Remember the current file so it can be deleted after the new one is saved.
+            const { data: current, error: currentError } = await supabase
+                .from('company_profile')
+                .select('company_logo')
+                .eq('user_id', user.id)
+                .maybeSingle();
+            if (currentError) throw currentError;
+            const oldPath: string | null = current?.company_logo ?? null;
+
+            const ext = file.name.split('.').pop();
+            // A new filename per upload means browsers never show a cached old logo.
+            const path = `${user.id}/${Date.now()}.${ext}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('logo')
+                .upload(path, file, { contentType: file.type });
+            if (uploadError) throw uploadError;
+
+            const { error: updateError } = await supabase
+                .from('company_profile')
+                .update({ company_logo: path })
+                .eq('user_id', user.id);
+            if (updateError) {
+                // The profile still points at the old logo, so don't leave the new file behind.
+                await supabase.storage.from('logo').remove([path]);
+                throw updateError;
+            }
+
+            if (oldPath && oldPath !== path) {
+                const { error: removeError } = await supabase.storage.from('logo').remove([oldPath]);
+                // The new logo is saved; a leftover old file is not worth failing over.
+                if (removeError) console.error("Failed to delete old logo", removeError);
+            }
 
             return true;
 
-        } catch (error: any) {
-            toast.error("Error: ", error);
+        } catch (error) {
+            console.error(error);
+            toast.error(`Failed to save logo: ${error instanceof Error ? error.message : "unknown error"}`);
+            return false;
+        }
+    },
+
+    removeLogo: async () => {
+        const supabase = createClient();
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error("You must be logged in");
+                return false;
+            }
+
+            const { data: current, error: currentError } = await supabase
+                .from('company_profile')
+                .select('company_logo')
+                .eq('user_id', user.id)
+                .maybeSingle();
+            if (currentError) throw currentError;
+
+            const { error: updateError } = await supabase
+                .from('company_profile')
+                .update({ company_logo: null })
+                .eq('user_id', user.id);
+            if (updateError) throw updateError;
+
+            if (current?.company_logo) {
+                const { error: removeError } = await supabase.storage.from('logo').remove([current.company_logo]);
+                if (removeError) console.error("Failed to delete logo file", removeError);
+            }
+
+            set((state) => ({
+                invoice: {
+                    ...state.invoice,
+                    logoUrl: null,
+                }
+            }))
+
+            return true;
+        } catch (error) {
+            console.error(error);
+            toast.error(`Failed to remove logo: ${error instanceof Error ? error.message : "unknown error"}`);
             return false;
         }
     },
@@ -252,19 +357,22 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
                 items: invoice.items,
                 notes: invoice.notes,
                 terms: invoice.terms,
-                status: "DRAFT",
                 company_name: invoice.companyName,
                 company_address: invoice.companyAddress,
                 company_email: invoice.companyEmail,
                 company_number: invoice.companyNumber,
                 logo_url: invoice.logoUrl,
-                total_amount: invoice.totalAmount,
+                // Calculated here, not taken from state: the preview only updates
+                // totalAmount while it is open, so it could be 0 or out of date.
+                total_amount: calcInvoiceTotal(invoice.items),
+                currency: invoice.currency ?? DEFAULT_CURRENCY,
                 updated_at: new Date().toISOString()
             }
 
             if (!id) {
 
-                const { error } = await supabase.from("invoices").insert(payload);
+                // Only new invoices start as drafts. Editing must not reset a Sent or Paid status.
+                const { error } = await supabase.from("invoices").insert({ ...payload, status: INVOICE_STATUS.DRAFT });
 
                 if (error) throw error;
                 toast.success("Draft saved!");
@@ -349,14 +457,53 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
 
             if (error) throw error;
 
-            // set((state) => ({
-            //     invoices: state.invoices.filter((i) => i.)
-            // }))
+            set((state) => ({
+                invoices: state.invoices.filter((i) => i.id !== invoiceId)
+            }))
 
             return true;
         } catch (err: any) {
             toast.error(err.message);
             return false;
+        } finally {
+            set({ isLoading: false });
         }
-    }
+    },
+
+    updateInvoiceStatus: async (invoiceId, status) => {
+        const supabase = createClient();
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error("You must be logged in");
+                return false;
+            }
+
+            const patch = {
+                status,
+                // paid_at records when the money arrived, so earnings land in the right month.
+                // Moving an invoice out of Paid clears it.
+                paid_at: status === INVOICE_STATUS.PAID ? new Date().toISOString() : null,
+                updated_at: new Date().toISOString(),
+            };
+
+            const { error } = await supabase
+                .from('invoices')
+                .update(patch)
+                .eq('id', invoiceId)
+                .eq('user_id', user.id);
+
+            if (error) throw error;
+
+            set((state) => ({
+                invoices: state.invoices.map((i) => i.id === invoiceId ? { ...i, ...patch } : i)
+            }))
+
+            return true;
+        } catch (err) {
+            toast.error(`Failed to update status: ${err instanceof Error ? err.message : "unknown error"}`);
+            return false;
+        }
+    },
 }))

@@ -23,7 +23,7 @@ export default function HowToSection() {
     ]
 
     return (
-        <section className="bg-[var(--primary)] pt-[100px] px-[5%]" id="how">
+        <section className="scroll-mt-28 bg-[var(--primary)] px-4 pb-8 pt-20 sm:px-6 md:px-[5%] md:pt-[100px]" id="how">
             <div className="m-auto">
 
                 <div className="uppercase tracking-wide text-sm font-bold text-[var(--white)] pb-5">How It Works</div>

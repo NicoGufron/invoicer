@@ -43,12 +43,12 @@ export default function FeatureSection() {
     ]
 
     return (
-        <section className="pt-[148px] px-[5%] pb-[100px] m-auto bg-[#F2EFFF]" id="features">
+        <section className="m-auto scroll-mt-28 bg-[#F2EFFF] px-4 pb-16 pt-28 sm:px-6 md:px-[5%] md:pb-[100px] md:pt-[148px]" id="features">
             <div className="uppercase tracking-wide text-sm font-bold text-[var(--primary)] pb-5">Bespoke Financial Tooling</div>
-            <div className="text-3xl font-bold">Everything you need, <br></br>nothing you don't.</div>
+            <div className="text-3xl font-bold">Everything you need, <br></br>nothing you don&apos;t.</div>
             <div className="text-md max-w-[500px] pt-5">Invoicer strips invoice management down to its essentials — fast creation, clean exports, and partner memory that saves you time.</div>
 
-            <div className="grid grid-cols-3 pt-10 gap-5  m-auto">
+            <div className="m-auto grid grid-cols-1 gap-5 pt-8 sm:grid-cols-2 md:pt-10 xl:grid-cols-3">
                 {features.map((e, index) => (
                     <FeatureCard key={index} title={e.title} subtitle={e.subtitle} icon={e.icon} dark={e.dark}></FeatureCard>
 

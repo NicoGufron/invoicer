@@ -13,9 +13,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import { formatDate } from "date-fns";
-import { CalendarIcon, ChevronDown, ChevronUp, Pencil, Receipt, Search, StickyNoteIcon, Trash } from "lucide-react";
+import { CalendarIcon, ChevronDown, ChevronUp, CircleCheck, Pencil, Receipt, Search, Send, StickyNoteIcon, Trash, Undo2 } from "lucide-react";
+import { getDisplayStatus, INVOICE_STATUS, InvoiceStatus, STATUS_CLASS, STATUS_LABEL } from "@/lib/invoice-status";
+import { fmt } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 
 export default function ViewInvoices() {
@@ -23,11 +26,23 @@ export default function ViewInvoices() {
     const invoices = useInvoiceStore((s) => s.invoices);
     const getInvoices = useInvoiceStore((s) => s.getInvoices);
     const deleteInvoice = useInvoiceStore((s) => s.deleteInvoice);
+    const updateInvoiceStatus = useInvoiceStore((s) => s.updateInvoiceStatus);
     const isLoading = useInvoiceStore((s) => s.isLoading);
 
-    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    // The invoice waiting for delete confirmation. One dialog for the whole table,
+    // so Delete always removes the invoice that was clicked.
+    const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
     const [globalFilter, setGlobalFilter] = useState("");
+    const [issueRange, setIssueRange] = useState<DateRange | undefined>();
+    const [dueRange, setDueRange] = useState<DateRange | undefined>();
+
+    const filteredInvoices = useMemo(
+        // The list holds raw database rows (snake_case), not mapped InvoiceData.
+        () => (invoices as unknown as { issue_date?: string, due_date?: string }[])
+            .filter((i) => inRange(i.issue_date, issueRange) && inRange(i.due_date, dueRange)) as unknown as typeof invoices,
+        [invoices, issueRange, dueRange]
+    );
 
     const router = useRouter();
 
@@ -36,6 +51,15 @@ export default function ViewInvoices() {
 
         if (res) {
             toast.success("Invoice deleted successfully");
+            setDeleteTargetId(null);
+        }
+    }
+
+    const handleStatus = async (invoiceId: number, status: InvoiceStatus) => {
+        const res = await updateInvoiceStatus(invoiceId, status);
+
+        if (res) {
+            toast.success(`Invoice marked as ${STATUS_LABEL[status].toLowerCase()}`);
         }
     }
 
@@ -53,18 +77,8 @@ export default function ViewInvoices() {
             header: "Total Amount",
             cell: ({ row }) => {
                 const original = row.original;
-                const currency = original.currency;
-                const totalAmount = original.total_amount;
-                let currencySymbol;
-
-                if (currency === "IDR") {
-                    currencySymbol = "Rp." + Number(totalAmount).toLocaleString("id-ID");
-                } else if (currency === "USD") {
-                    currencySymbol = "$" + Number(totalAmount + 1000).toLocaleString("en-US");
-                }
-
                 return (
-                    <p>{currencySymbol}</p>
+                    <p>{fmt(Number(original.total_amount) || 0, original.currency ?? undefined)}</p>
                 )
             }
         },
@@ -92,10 +106,10 @@ export default function ViewInvoices() {
             accessorKey: "status",
             header: "Status",
             cell: ({ row }) => {
-                const status = row.original.status;
+                const status = getDisplayStatus(row.original.status, row.original.due_date);
                 return (
-                    <span className={`border-1 rounded-lg shadow-sm p-2 px-8 ${status === 'DRAFT' ? "bg-gray-400 text-white" : ""}`}>
-                        {status === "DRAFT" ? "Draft" : ""}
+                    <span className={`border-1 rounded-lg shadow-sm p-2 px-8 ${STATUS_CLASS[status]}`}>
+                        {STATUS_LABEL[status]}
                     </span>
                 )
             }
@@ -105,11 +119,12 @@ export default function ViewInvoices() {
             header: "Actions",
             cell: ({ row }) => {
                 const invoice = row.original;
+                const stored = getDisplayStatus(invoice.status, null);
                 return (
                     <>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button className="bg-[#25343F] hover:bg-[#25343F]/95 w-full cursor-pointer">
+                                <Button variant="outline">
                                     Action <ChevronDown></ChevronDown>
                                 </Button>
                             </DropdownMenuTrigger>
@@ -119,30 +134,33 @@ export default function ViewInvoices() {
                                         <Pencil />Edit Invoice
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator></DropdownMenuSeparator>
-                                    <DropdownMenuItem variant="destructive" onClick={() => {
-                                        // deleteInvoice(invoice.id)
-                                        setOpenDeleteDialog(true);
-                                    }}><Trash />Delete Invoice</DropdownMenuItem>
+                                    {stored === INVOICE_STATUS.DRAFT && (
+                                        <DropdownMenuItem onClick={() => handleStatus(invoice.id, INVOICE_STATUS.SENT)}>
+                                            <Send />Mark as Sent
+                                        </DropdownMenuItem>
+                                    )}
+                                    {stored !== INVOICE_STATUS.PAID && (
+                                        <DropdownMenuItem onClick={() => handleStatus(invoice.id, INVOICE_STATUS.PAID)}>
+                                            <CircleCheck />Mark as Paid
+                                        </DropdownMenuItem>
+                                    )}
+                                    {stored === INVOICE_STATUS.PAID && (
+                                        <DropdownMenuItem onClick={() => handleStatus(invoice.id, INVOICE_STATUS.SENT)}>
+                                            <Undo2 />Mark as Unpaid
+                                        </DropdownMenuItem>
+                                    )}
+                                    {stored === INVOICE_STATUS.SENT && (
+                                        <DropdownMenuItem onClick={() => handleStatus(invoice.id, INVOICE_STATUS.DRAFT)}>
+                                            <Undo2 />Back to Draft
+                                        </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuSeparator></DropdownMenuSeparator>
+                                    <DropdownMenuItem variant="destructive" onClick={() => setDeleteTargetId(invoice.id)}>
+                                        <Trash />Delete Invoice
+                                    </DropdownMenuItem>
                                 </DropdownMenuGroup>
                             </DropdownMenuContent>
                         </DropdownMenu>
-
-                        <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>Are you sure?</DialogTitle>
-                                </DialogHeader>
-                                <p>Doing this will delete the invoice permanently!</p>
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button variant="ghost">Cancel</Button>
-                                    </DialogClose>
-                                    <Button variant={"destructive"} onClick={() => {
-                                        handleDelete(invoice.id)
-                                    }}>{isLoading ? <Spinner></Spinner> : "Delete Invoice"}</Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog >
                     </>
 
                 )
@@ -151,7 +169,7 @@ export default function ViewInvoices() {
     ]
 
     const table = useReactTable({
-        data: invoices,
+        data: filteredInvoices,
         columns,
         getCoreRowModel: getCoreRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -170,6 +188,22 @@ export default function ViewInvoices() {
 
     return (
         <section className="p-6 h-screen flex flex-col">
+            <Dialog open={deleteTargetId !== null} onOpenChange={(open) => { if (!open) setDeleteTargetId(null); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Are you sure?</DialogTitle>
+                    </DialogHeader>
+                    <p>Doing this will delete the invoice permanently!</p>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="ghost">Cancel</Button>
+                        </DialogClose>
+                        <Button variant={"destructive"} disabled={isLoading} onClick={() => {
+                            if (deleteTargetId !== null) handleDelete(deleteTargetId);
+                        }}>{isLoading ? <Spinner></Spinner> : "Delete Invoice"}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <h1 className="text-2xl font-bold">View Invoices</h1>
             <div className="grid grid-cols-3 mt-5 gap-5">
                 <div className="flex flex-col gap-2.5">
@@ -179,33 +213,12 @@ export default function ViewInvoices() {
                         <InputGroupInput onChange={(e) => setGlobalFilter(e.currentTarget.value)}></InputGroupInput>
                     </InputGroup>
                 </div>
-                <div className="flex flex-col gap-2.5">
-                    <p className="text-xs">Issue Date</p>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button className={"w-full justify-start text-muted-foreground"} variant="outline"><CalendarIcon></CalendarIcon></Button>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                            <Calendar></Calendar>
-                        </PopoverContent>
-                    </Popover>
-                </div>
-                <div className="flex flex-col gap-2.5">
-                    <p className="text-xs">Due Date</p>
-                    <Popover>
-                        <PopoverTrigger asChild>
-
-                            <Button variant="outline" className={"w-full justify-start text-muted-foreground"}><CalendarIcon></CalendarIcon></Button>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                            <Calendar></Calendar>
-                        </PopoverContent>
-                    </Popover>
-                </div>
+                <DateRangeFilter label="Issue Date" range={issueRange} onChange={setIssueRange}></DateRangeFilter>
+                <DateRangeFilter label="Due Date" range={dueRange} onChange={setDueRange}></DateRangeFilter>
             </div>
             <div className="w-full">
-                <div className="bg-white rounded-lg border-1 border-gray-200 shadow-sm mt-5">
-                    <Table className="[&_th]:px-6 [&_th]:py-3 [&_th]:text-gray-500 [&_th]:bg-gray-50 [&_td]:font-medium [&_td]:px-6 [&_td]:py-3 [&_th]:text-center text-center">
+                <div className="bg-white border-1 rounded-xl mt-5">
+                    <Table className="[&_th]:px-6 [&_th]:py-3 [&_th]:text-gray-500 [&_td]:font-medium [&_td]:px-6 [&_td]:py-3 [&_th]:text-center text-center">
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
                                 <TableRow key={headerGroup.id}>{headerGroup.headers.map((header) => (
@@ -221,7 +234,7 @@ export default function ViewInvoices() {
                             {
                                 invoices.length > 0 ?
                                     table.getRowModel().rows.map((row) => (
-                                        <TableRow className="*:border-border [&>:not(:last-child)]:border-r" key={row.id}>
+                                        <TableRow key={row.id}>
                                             {row.getVisibleCells().map((cell) => (
                                                 <TableCell key={cell.id}>
                                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -242,5 +255,48 @@ export default function ViewInvoices() {
                 </div>
             </div>
         </section>
+    );
+}
+
+// Dates in the database are plain "yyyy-MM-dd" strings, so comparing them as
+// strings is exact and avoids timezone shifts.
+const toDay = (d: Date) => formatDate(d, "yyyy-MM-dd");
+
+function inRange(value: string | null | undefined, range: DateRange | undefined) {
+    if (!range?.from) return true;
+    if (!value) return false;
+    const day = value.slice(0, 10);
+    const from = toDay(range.from);
+    // Only one day picked so far: match that day.
+    const to = range.to ? toDay(range.to) : from;
+    return day >= from && day <= to;
+}
+
+function DateRangeFilter({ label, range, onChange }: { label: string, range: DateRange | undefined, onChange: (range: DateRange | undefined) => void }) {
+    const text = !range?.from
+        ? "Any date"
+        : !range.to || toDay(range.from) === toDay(range.to)
+            ? formatDate(range.from, "dd-MM-yyyy")
+            : `${formatDate(range.from, "dd-MM-yyyy")} – ${formatDate(range.to, "dd-MM-yyyy")}`;
+
+    return (
+        <div className="flex flex-col gap-2.5">
+            <p className="text-xs">{label}</p>
+            <Popover>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" className={`w-full justify-start ${range?.from ? "" : "text-muted-foreground"}`}>
+                        <CalendarIcon></CalendarIcon>{text}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="PopoverContent">
+                    <Calendar mode="range" selected={range} onSelect={onChange}></Calendar>
+                    {range?.from && (
+                        <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => onChange(undefined)}>
+                            Clear
+                        </Button>
+                    )}
+                </PopoverContent>
+            </Popover>
+        </div>
     );
 }

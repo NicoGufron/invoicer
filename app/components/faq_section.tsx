@@ -36,7 +36,7 @@ export default function FaqSection() {
     ]
 
     return (
-        <section id="faq" className="pt-[148px] px-[5%] pb-[100px] m-auto bg-[#F2EFFF]">
+        <section id="faq" className="m-auto scroll-mt-28 bg-[#F2EFFF] px-4 pb-16 pt-28 sm:px-6 md:px-[5%] md:pb-[100px] md:pt-[148px]">
             <div className="uppercase tracking-wide text-sm font-bold text-[var(--primary)] pb-5 text-center">Got questions?</div>
             <div className="text-3xl text-center font-bold">Frequently Asked Questions</div>
             <div className="mt-10">
@@ -44,9 +44,9 @@ export default function FaqSection() {
                     {
                         burningQuestionsAndAnswers.map((item, index) => {
                             return (
-                                <AccordionItem className="bg-white rounded-xl my-2.5" key={index} value={item.value}>
-                                    <AccordionTrigger className="text-lg my-2.5 px-5 font-bold">{item.question}</AccordionTrigger>
-                                    <AccordionContent className="pl-0 text-lg px-5 text-md">
+                                <AccordionItem className="my-2.5 rounded-xl bg-white" key={index} value={item.value}>
+                                                <AccordionTrigger className="my-2.5 px-4 text-left text-base font-bold sm:px-5 sm:text-lg">{item.question}</AccordionTrigger>
+                                                <AccordionContent className="px-4 text-sm sm:px-5 sm:text-base">
                                         {item.answer}
                                     </AccordionContent>
                                 </AccordionItem>

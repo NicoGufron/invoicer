@@ -18,7 +18,8 @@ export default function InvoiceLayout({ user, id }: Props ) {
         <div className="flex flex-row gap-5 flex-1">
             <div className="border flex-1 rounded-xl bg-white mb-5 shadow-xl overflow-y-auto">
                 <InvoiceEditorV2 
-                    user={user} 
+                    user={user}
+                    id={id}
                     showPreview={showPreview}
                     onPreview={() => setShowPreview(prev => !prev)}
                 >
