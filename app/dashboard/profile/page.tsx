@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import InvoicePreview from "@/app/components/invoice_preview";
 import Settings from "@/app/components/change_settings";
+import DeleteAccountDialog from "@/app/components/delete_account_dialog";
 
 export default async function ProfilePage() {
 
@@ -53,12 +54,14 @@ export default async function ProfilePage() {
                             </Field>
                         </div>
                         <hr></hr>
-                        <span className="flex flex-row gap-5 my-5">
-                            {/* <Button>Change Password</Button> */}
-                            <ChangePassword></ChangePassword>
-                            {/* <Button>Change Profile Details</Button> */}
-                            <ChangeProfileDetails user={data.user}></ChangeProfileDetails>
-                        </span>
+                        <div className="flex flex-row items-center justify-between">
+
+                            <span className="flex flex-row gap-5 my-5">
+                                <ChangePassword></ChangePassword>
+                                <ChangeProfileDetails user={data.user}></ChangeProfileDetails>
+                            </span>
+                            <DeleteAccountDialog></DeleteAccountDialog>
+                        </div>
                     </TabsContent>
 
                     <TabsContent value="company">

@@ -45,6 +45,22 @@ const mappingCompanyData = (raw: any) : CompanyData => ({
     default_terms: raw.default_terms,
 })
 
+// A profile that has not been saved yet. id 0 tells saveCompanyUpdate to insert instead of update.
+const emptyCompany = (userId: string): CompanyData => ({
+    id: 0,
+    userId,
+    companyName: "",
+    companyDescription: "",
+    companyType: "",
+    companyEmail: "",
+    companyPhoneNumber: "",
+    companyAddress: "",
+    country: "",
+    city: "",
+    default_terms: "",
+    default_notes: "",
+})
+
 interface CompanyStore {
     isLoading: boolean;
     isUpdating: boolean;
@@ -78,11 +94,13 @@ export const useCompanyStore = create<CompanyStore>((set, get) => ({
                 return false;
             }
 
-            const { data, error } = await supabase.from('company_profile').select('*').eq("user_id", user?.id).single();
-            
+            // maybeSingle: a new account has no company_profile row yet, which is not an error.
+            const { data, error } = await supabase.from('company_profile').select('*').eq("user_id", user.id).maybeSingle();
+
             if (error) throw error;
 
-            set({ company:  mappingCompanyData(data)})
+            // No row yet: start from an empty profile (id 0). The first save creates the row.
+            set({ company: data ? mappingCompanyData(data) : emptyCompany(user.id) })
 
             
         } catch (err:any) {
@@ -156,9 +174,21 @@ export const useCompanyStore = create<CompanyStore>((set, get) => ({
                 updated_at: new Date().toISOString()
             }
 
-            const { error } = await supabase.from("company_profile").update(payload).eq("id", id).eq("user_id", user.id)
+            let savedId = id;
 
-            if (error) throw error;
+            if (id) {
+                const { error } = await supabase.from("company_profile").update(payload).eq("id", id).eq("user_id", user.id)
+                if (error) throw error;
+            } else {
+                // First save for a new account: create the profile row.
+                const { data, error } = await supabase
+                    .from("company_profile")
+                    .insert({ ...payload, user_id: user.id })
+                    .select("id")
+                    .single();
+                if (error) throw error;
+                savedId = data.id;
+            }
 
             const { error : companyError } = await supabase.auth.updateUser({
                 data: {
@@ -169,11 +199,12 @@ export const useCompanyStore = create<CompanyStore>((set, get) => ({
             if (companyError) throw companyError;
             
 
-            get().updateCompany(company);
+            get().updateCompany({ ...company, id: savedId });
 
             // toast.success("Company updated!");
             return true;
         } catch (err: any) {
+            toast.error(err.message);
             return false;
         } finally {
             set({isUpdating: false})

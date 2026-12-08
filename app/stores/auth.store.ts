@@ -18,6 +18,7 @@ type AuthStore = {
     createUser: (email: string, password: string, metadata: UserMetadata) => Promise<boolean>;
     updateUserProfile : (payload: any) => void;
     updateUserPassword: (password: string) => Promise<boolean>;
+    sendForgotPassword: (email: string) => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -149,6 +150,31 @@ export const useAuthStore = create<AuthStore>()(
             const supabase = createClient();
             const { data: { user } } = await supabase.auth.getUser();
             set({ user })
+        },
+
+        sendForgotPassword: async (email: string) => {
+            const supabase = createClient();
+            set({ isLoading: true });
+
+            try {
+                const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+                });
+
+                if (error) {
+                    toast.error(error.message);
+                    return false;
+                }
+
+                toast.success("Password reset email sent");
+                return true;
+            } catch (err: any) {
+                toast.error(err.message);
+                return false;
+            } finally {
+                set({ isLoading: false });
+            }
         }
+
     }),
 )

@@ -55,7 +55,11 @@ export default function LoginPage() {
                             <Input placeholder="Your email" onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
                         </Field>
                         <Field>
-                            <FieldLabel>Password</FieldLabel>
+                            <span className="flex flex-row justify-between">
+                                <FieldLabel>Password</FieldLabel>
+                                <p className="float-right text-sm text-center"><Link href="/forgot-password" className="text-[var(--primary)] hover:underline">Forgot password?</Link></p>
+
+                            </span>
                             <InputGroup>
                                 <InputGroupInput type={showPassword ? "text" : "password"} placeholder="Your password" onBlur={(e) => setPassword(e.currentTarget.value)}></InputGroupInput>
                                 <InputGroupAddon align={"inline-end"}>

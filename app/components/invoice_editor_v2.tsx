@@ -11,13 +11,14 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Partner, usePartnerStore } from "../stores/partner.store";
-import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn, fmt, formatDate } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { useCompanyStore } from "../stores/company.store";
 import { registerFonts } from "@/lib/helper";
+import { useRouter } from "next/navigation";
 
 interface Props {
     user: any,
@@ -587,6 +588,7 @@ const DEMO_PARTNERS: PartnerOption[] = [
 ];
 
 function MetaSection({ demo = false }: { demo?: boolean }) {
+    const router = useRouter();
     const invoiceNumber = useInvoiceStore((s) => s.invoice.invoiceNumber);
     const issueDate = useInvoiceStore((s) => s.invoice.issueDate);
     const dueDate = useInvoiceStore((s) => s.invoice.dueDate);
@@ -699,9 +701,11 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                             <PopoverTrigger asChild>
                                 <Button className="justify-between" variant="outline">{selectedPartner?.name ?? "Choose Partner"}<ChevronDown></ChevronDown></Button>
                             </PopoverTrigger>
-                            <PopoverContent align="start">
+                            <PopoverContent align="start" className="PopoverContent">
                                 <Command>
                                     <CommandInput></CommandInput>
+                                    <CommandEmpty>No partners found</CommandEmpty>
+
                                     <CommandList>
 
                                         {partners.map((partner) => (
@@ -722,7 +726,11 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                                 </Command>
                             </PopoverContent>
                         </Popover>
-                        <Button className="bg-[var(--primary)]">Create new Partner</Button>
+                        <Button className="bg-[var(--primary)]" onClick={() => {
+                            router.push("/dashboard/partner");
+                        }}>
+                            Create new Partner
+                        </Button>
                     </Field>
                 </div>
             </div>

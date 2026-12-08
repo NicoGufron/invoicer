@@ -262,10 +262,15 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
                 .upload(path, file, { contentType: file.type });
             if (uploadError) throw uploadError;
 
-            const { error: updateError } = await supabase
-                .from('company_profile')
-                .update({ company_logo: path })
-                .eq('user_id', user.id);
+            // A new account may have no profile row yet: create it rather than updating nothing.
+            const { error: updateError } = current
+                ? await supabase
+                    .from('company_profile')
+                    .update({ company_logo: path })
+                    .eq('user_id', user.id)
+                : await supabase
+                    .from('company_profile')
+                    .insert({ user_id: user.id, company_logo: path });
             if (updateError) {
                 // The profile still points at the old logo, so don't leave the new file behind.
                 await supabase.storage.from('logo').remove([path]);

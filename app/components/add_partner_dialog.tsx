@@ -28,10 +28,19 @@ export default function AddPartnerDialog({id} : DialogProps) {
         if (res) {
             toast.success("Partner successfully added");
             setCloseDialog(false);
+            setPayload(emptyPayload());
         }
     }
 
     const [payload, setPayload] = useState<CreatePartnerPayload>({
+        name: "",
+        email: "",
+        phone: "",
+        address: "",
+        type: "Client"
+    });
+
+    const emptyPayload = () : CreatePartnerPayload => ({
         name: "",
         email: "",
         phone: "",
