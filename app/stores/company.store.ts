@@ -18,6 +18,16 @@ export interface CompanyData {
     default_notes: string,
 }
 
+// Stored in company_profile.company_type as the value; shown to the user as the label.
+export const COMPANY_TYPES = [
+    { value: "service", label: "Service" },
+    { value: "product", label: "Product" },
+    { value: "pns", label: "Product & Service" },
+] as const;
+
+export const companyTypeLabel = (value?: string | null) =>
+    COMPANY_TYPES.find((t) => t.value === value)?.label ?? value ?? "";
+
 interface Country {
     id: number,
     country_name: string,

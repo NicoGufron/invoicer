@@ -14,6 +14,10 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Input } from "@/components/ui/input";
 import { useInvoiceStore } from "../stores/invoice.store";
 
+// Keep this in step with the "logo" bucket's file size limit in Supabase Storage,
+// so a too-large file is refused when picked instead of failing on save.
+const MAX_LOGO_MB = 2;
+
 export default function Settings() {
 
     const company = useCompanyStore((s) => s.company);
@@ -27,6 +31,7 @@ export default function Settings() {
     
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [logoRemoved, setLogoRemoved] = useState(false);
+    const [isSavingLogo, setIsSavingLogo] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
     const logoUrl = useInvoiceStore((s) => s.invoice.logoUrl);
     const setLogo = useInvoiceStore((s) => s.setLogo);
@@ -60,24 +65,31 @@ export default function Settings() {
     const handleUpdateCompany = async () => {
         if (!company) return;
 
-        const res = await saveCompanyUpdate(company.id, companyTermsAndNotes!);
+        // Each part shows its own error toast when it fails; this only decides the summary.
+        const savedDetails = await saveCompanyUpdate(company.id, companyTermsAndNotes ?? {});
 
-        if (logoFile) {
-            const resLogo = await saveLogo(logoFile);
-            if (resLogo) {
-                toast.success("Logo updated");
-                setLogoFile(null);
-                setLogoRemoved(false);
-            }
-        } else if (logoRemoved) {
-            const resLogo = await removeLogo();
-            if (resLogo) {
-                toast.success("Logo removed");
-                setLogoRemoved(false);
-            }
+        let logoChanged = false;
+        let savedLogo = true;
+        if (logoFile || logoRemoved) {
+            logoChanged = true;
+            setIsSavingLogo(true);
+            savedLogo = logoFile ? await saveLogo(logoFile) : await removeLogo();
+            setIsSavingLogo(false);
+
+            setLogoFile(null);
+            setLogoRemoved(false);
+            if (fileRef.current) fileRef.current.value = "";
+            // On failure the preview still shows the unsaved logo: put back the saved one.
+            if (!savedLogo) await getLogo();
         }
 
-        if (res) toast.success("Changes saved",);
+        if (savedDetails && savedLogo) {
+            toast.success("Changes saved");
+        } else if (savedDetails && logoChanged) {
+            toast.warning("Notes and terms saved, but the logo was not changed");
+        } else if (savedLogo && logoChanged) {
+            toast.warning("Logo saved, but notes and terms were not");
+        }
     }
 
     useEffect(() => {
@@ -116,8 +128,10 @@ export default function Settings() {
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("File size exceeds 5MB limit");
+        if (file.size > MAX_LOGO_MB * 1024 * 1024) {
+            toast.error(`The logo must be ${MAX_LOGO_MB} MB or smaller`);
+            // Clear the input so the same file can be picked again after resizing it.
+            e.target.value = "";
             return;
         }
 
@@ -211,7 +225,7 @@ export default function Settings() {
                         <Textarea rows={3} defaultValue={company?.default_terms} onChange={(e) => handleChange('default_terms', e.currentTarget.value)}></Textarea>
                     </Field>
                 </div>
-                <Button className="mt-5" onClick={handleUpdateCompany}>{isUpdating ? <Spinner></Spinner> : "Save changes"}</Button>
+                <Button className="mt-5" onClick={handleUpdateCompany} disabled={isUpdating || isSavingLogo}>{isUpdating || isSavingLogo ? <Spinner></Spinner> : "Save changes"}</Button>
             </div>
         </div >
     )

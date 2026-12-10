@@ -22,14 +22,21 @@ export type CreatePartnerPayload = Omit<Partner, 'id' | 'created_at' | 'updated_
 type PartnerStore = {
     isLoading: boolean,
     isLoadingCreatePartner: boolean,
+    isLoadingUpdatePartner: boolean,
+    isLoadingDeletePartner: boolean,
+
     partners: Partner[],
     createPartner: (payload: CreatePartnerPayload) => Promise<boolean>;
+    updatePartner: (id: number, payload: CreatePartnerPayload) => Promise<boolean>;
+    deletePartner: (id: number) => Promise<boolean>;
     getPartners: () => Promise<void>;
 }
 
 export const usePartnerStore = create<PartnerStore>()((set) => ({
     isLoading: false,
     isLoadingCreatePartner: false,
+    isLoadingUpdatePartner: false,
+    isLoadingDeletePartner: false,
     partners: [],
     
     createPartner: async (payload) => {
@@ -66,6 +73,44 @@ export const usePartnerStore = create<PartnerStore>()((set) => ({
         }
     },
 
+    updatePartner: async (id, payload) => {
+        const supabase = createClient();
+        set({isLoadingUpdatePartner: true});
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error("You must be logged in");
+                return false;
+            }
+
+            const { data, error } = await supabase
+                .from('partners')
+                .update({ ...payload, updated_at: new Date().toISOString() })
+                .eq('id', id)
+                .eq('user_id', user.id)
+                .select()
+                .single();
+
+            if (error) {
+                toast.error(error.message);
+                return false;
+            }
+
+            // Replace the edited partner in the list, without reloading it.
+            set((state) => ({
+                partners: state.partners.map((p) => (p.id === id ? (data as Partner) : p)),
+            }));
+
+            return true;
+        } catch (err: any) {
+            toast.error(err.message);
+            return false;
+        } finally {
+            set({isLoadingUpdatePartner: false});
+        }
+    },
+
     getPartners: async () => {
         const supabase = createClient();
         set ({isLoading: true});
@@ -88,6 +133,66 @@ export const usePartnerStore = create<PartnerStore>()((set) => ({
             return;
         } finally {
             set({isLoading: false})
+        }
+    },
+
+    deletePartner: async (id: number) => {
+        const supabase = createClient();
+        set({isLoadingDeletePartner: true});
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error("You must be logged in");
+                return false;
+            }
+
+            // Invoices link to their partner, so a partner that is in use must stay.
+            const { count, error: countError } = await supabase
+                .from('invoices')
+                .select('id', { count: 'exact', head: true })
+                .eq('partner_id', id)
+                .eq('user_id', user.id);
+
+            if (countError) throw countError;
+
+            if (count) {
+                toast.error(`This partner is used on ${count} invoice${count === 1 ? "" : "s"}, so it can't be deleted`);
+                return false;
+            }
+
+            const { data, error } = await supabase
+                .from('partners')
+                .delete()
+                .eq('id', id)
+                .eq('user_id', user.id)
+                .select('id');
+
+            if (error) {
+                // 23503: the database's foreign key still blocks it (an invoice the check above missed).
+                toast.error(error.code === '23503'
+                    ? "This partner is used on invoices, so it can't be deleted"
+                    : error.message);
+                return false;
+            }
+
+            // Nothing deleted: the partner is gone already or belongs to someone else.
+            if (!data?.length) {
+                toast.error("Partner not found");
+                return false;
+            }
+
+            // Remove the deleted partner from the list, without reloading it.
+            set((state) => ({
+                partners: state.partners.filter((p) => p.id !== id),
+            }));
+
+            return true;
+        } catch (err: any) {
+            toast.error(err.message);
+            return false;
+        } finally {
+            set({isLoadingDeletePartner: false});
         }
     }
 }))

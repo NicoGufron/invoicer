@@ -1,7 +1,7 @@
 "use client";
 
 import AddPartnerDialog from "@/app/components/add_partner_dialog";
-import { PartnerType, usePartnerStore } from "@/app/stores/partner.store";
+import { Partner, PartnerType, usePartnerStore } from "@/app/stores/partner.store";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,6 +14,8 @@ import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginat
 import { CheckIcon, ChevronDown, ChevronsUpDownIcon, Eye, Pencil, Search, Trash } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import EditPartnerDialog from "@/app/components/edit_partner_dialog";
+import DeletePartnerDialog from "@/app/components/delete_partner_dialog";
 
 const TYPE_OPTIONS: { value: PartnerType | "All", label: string }[] = [
     { value: "All", label: "All types" },
@@ -33,6 +35,13 @@ export default function PartnerPage() {
 
     const [typeFilter, setTypeFilter] = useState<PartnerType | "All">("All");
     const [openTypeFilter, setOpenTypeFilter] = useState(false);
+
+    // The partner open in the edit dialog. The dialog lives outside the row menu,
+    // because the menu unmounts its items when it closes.
+    const [editTarget, setEditTarget] = useState<Partner | null>(null);
+
+    // The partner open in the delete dialog (kept as the whole partner to show its name).
+    const [deleteTarget, setDeleteTarget] = useState<Partner | null>(null);
 
     // A "Both" partner is a client and a supplier, so it shows under either filter.
     const filteredPartners = useMemo(() => {
@@ -67,12 +76,10 @@ export default function PartnerPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuGroup>
-                                <DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setEditTarget(company)}>
                                     <Pencil/>Edit Partner
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    <Eye/>View Detail Partner</DropdownMenuItem>
-                                <DropdownMenuItem variant="destructive">
+                                <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget(company)}>
                                     <Trash/>Delete Partner</DropdownMenuItem>
                             </DropdownMenuGroup>
                         </DropdownMenuContent>
@@ -181,6 +188,8 @@ export default function PartnerPage() {
                 </Table>
             </div>
 
+            <EditPartnerDialog partner={editTarget} onOpenChange={(open) => { if (!open) setEditTarget(null); }}></EditPartnerDialog>
+            <DeletePartnerDialog partner={deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}></DeletePartnerDialog>
         </div>
     )
 }

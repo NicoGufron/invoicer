@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
 import { Info } from "lucide-react";
 import { useEffect } from "react";
-import { useCompanyStore } from "../stores/company.store";
+import { companyTypeLabel, useCompanyStore } from "../stores/company.store";
 import ChangeContactCompanyDrawer from "./change_contact_company";
 import ChangeCompanyInfoDrawer from "./change_company_info";
 
@@ -37,29 +37,29 @@ export default function CompanyInfo() {
                                 <div className="grid grid-cols-2 gap-5 mb-5">
                                     <Field>
                                         <FieldLabel className="font-bold">Company Name</FieldLabel>
-                                        <p>{company?.companyName ?? "-"}</p>
+                                        <p>{company?.companyName || "-"}</p>
                                     </Field>
                                     <Field>
                                         <FieldLabel className="font-bold">Company Type</FieldLabel>
-                                        <p>{company?.companyType ?? "-"}</p>
+                                        <p>{companyTypeLabel(company?.companyType) || "-"}</p>
                                     </Field>
                                     <Field className="col-span-1">
                                         <FieldLabel className="font-bold">Company Description</FieldLabel>
-                                        <p>{company?.companyDescription ?? "-"}</p>
+                                        <p>{company?.companyDescription || "-"}</p>
                                     </Field>
                                 </div>
                                 <div className="grid grid-cols-2 gap-5">
                                     <Field>
                                         <FieldLabel className="font-bold">Country</FieldLabel>
-                                        <p>{company?.country ?? "-"}</p>
+                                        <p>{company?.country || "-"}</p>
                                     </Field>
                                     <Field>
                                         <FieldLabel className="font-bold">Company Address</FieldLabel>
-                                        <p>{company?.companyAddress ?? "-"}</p>
+                                        <p>{company?.companyAddress || "-"}</p>
                                     </Field>
                                     <Field>
                                         <FieldLabel className="font-bold">City</FieldLabel>
-                                        <p>{company?.city ?? "-"}</p>
+                                        <p>{company?.city || "-"}</p>
                                     </Field>
                                 </div>
                             </div>
@@ -71,11 +71,11 @@ export default function CompanyInfo() {
                         <AccordionContent className="space-y-5">
                             <Field>
                                 <FieldLabel className="font-bold">Company Email</FieldLabel>
-                                <p>{company?.companyEmail ?? "-"}</p>
+                                <p>{company?.companyEmail || "-"}</p>
                             </Field>
                             <Field>
                                 <FieldLabel className="font-bold">Company Phone Number</FieldLabel>
-                                <p>{company?.companyPhoneNumber}</p>
+                                <p>{company?.companyPhoneNumber || "-"}</p>
                             </Field>
                             {/* <Button>Change Contact Information</Button> */}
                             <ChangeContactCompanyDrawer></ChangeContactCompanyDrawer>

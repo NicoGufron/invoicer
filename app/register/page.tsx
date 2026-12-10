@@ -14,11 +14,13 @@ import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useCompanyStore } from "../stores/company.store";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { DEFAULT_PHONE_PREFIX, joinPhone } from "@/lib/phone";
 
 export default function RegisterPage() {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    // The local number only (e.g. 085257375866); the prefix is added on submit.
     const [phoneNumber, setPhoneNumber] = useState("");
     const [fullName, setFullName] = useState("");
 
@@ -26,16 +28,19 @@ export default function RegisterPage() {
 
     const { isLoading, createUser } = useAuthStore();
 
-    const [selectedPhonePrefix, setSelectedPhonePrefix] = useState("+1");
+    const [selectedPhonePrefix, setSelectedPhonePrefix] = useState(DEFAULT_PHONE_PREFIX);
     const [openPhonePrefix, setOpenPhonePrefix] = useState(false);
     const getCountryPhonePrefix = useCompanyStore((s) => s.getCountryPhonePrefix);
     const phonePrefixes = useCompanyStore((s) => s.phonePrefix);
 
     const handleRegister = async () => {
-        if (email && password && phoneNumber && fullName) {
+        // Joined here, not while typing, so a prefix picked after the number still applies.
+        const fullPhoneNumber = joinPhone(selectedPhonePrefix, phoneNumber);
+
+        if (email && password && fullPhoneNumber && fullName) {
             const res = await createUser(email, password, {
                 fullName,
-                phoneNumber
+                phoneNumber: fullPhoneNumber,
             })
 
             if (res) {
@@ -92,7 +97,7 @@ export default function RegisterPage() {
                                     </PopoverTrigger>
                                     <PopoverContent align="start">
                                         <Command>
-                                            <CommandInput></CommandInput>
+                                            <CommandInput placeholder="Search country or code"></CommandInput>
                                             <CommandList>
                                                 <CommandEmpty>Not found</CommandEmpty>
                                                 <CommandGroup></CommandGroup>
@@ -108,9 +113,8 @@ export default function RegisterPage() {
                                         </Command>
                                     </PopoverContent>
                                 </Popover>
-                                <Input type="text" defaultValue={phoneNumber} maxLength={12} onChange={(e) => {
-                                    const num = e.currentTarget.value.replace(/\D/g, "");
-                                    setPhoneNumber(selectedPhonePrefix + num);
+                                <Input type="tel" inputMode="numeric" placeholder="085257375866" value={phoneNumber} maxLength={15} onChange={(e) => {
+                                    setPhoneNumber(e.currentTarget.value.replace(/\D/g, ""));
                                 }}></Input>
                             </ButtonGroup>
                         </Field>
