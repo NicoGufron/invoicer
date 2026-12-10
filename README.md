@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Invoicer
 
-## Getting Started
+A web app for freelancers and small businesses to create, manage and export professional invoices.
 
-First, run the development server:
+**Live demo:** [invoicer-eta-rust.vercel.app](https://invoicer-eta-rust.vercel.app)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<!-- Add a screenshot: save it as public/screenshot.png and uncomment the line below -->
+<!-- ![Invoicer dashboard](public/screenshot.png) -->
+
+## Features
+
+- **Live preview** – the invoice updates as you type, so what you see is what you send.
+- **PDF and JSON export** – download a client-ready PDF, or the raw invoice data as JSON.
+- **Partner management** – save client details once and reuse them on every new invoice, in a sortable, searchable table.
+- **Discounts** – percentage or fixed discounts per line item, calculated and shown clearly.
+- **Multi-currency** – invoice in USD, IDR, EUR or other currencies, chosen per invoice.
+- **Company branding** – upload your company logo once and it appears on all your invoices.
+- **Accounts** – sign up, log in, and manage your profile, company details and password.
+- **Send by email** – *in progress.*
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Framework | [Next.js 16](https://nextjs.org) (App Router), [React 19](https://react.dev), TypeScript |
+| Styling and UI | [Tailwind CSS 4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) on Radix, lucide icons |
+| State | [Zustand](https://zustand.docs.pmnd.rs) |
+| Tables | [TanStack Table](https://tanstack.com/table) |
+| Backend | [Supabase](https://supabase.com): auth, Postgres database, storage for logos |
+| PDF export | html2canvas-pro + jsPDF |
+| Hosting | [Vercel](https://vercel.com) |
+
+## Project structure
+
+```
+app/
+  page.tsx             Landing page
+  login/, register/    Authentication pages
+  dashboard/           Signed-in area: home, invoices (create / edit / view), partners, profile, feedback
+  components/          App components: invoice editor and preview, landing sections, sidebar
+  stores/              Zustand stores: auth, company, invoices, partners, feedback
+components/ui/         shadcn/ui components
+lib/                   Supabase clients for the browser and the server, shared utilities
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Requirements: Node.js 20+ and a [Supabase](https://supabase.com) project.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Clone the repository and install the dependencies:
 
-## Learn More
+   ```bash
+   git clone https://github.com/NicoGufron/invoicer.git
+   cd invoicer
+   npm install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. Create a `.env.local` file in the project root with your Supabase project's URL and publishable key:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your-publishable-key
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. In Supabase, set up the tables the app uses: `invoices`, `partners`, `company_profile`, `countries` and `feedback`. Also create a storage bucket named `logo`.
 
-## Deploy on Vercel
+4. Start the development server and open [http://localhost:3000](http://localhost:3000):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run start` | Run the production build |
+| `npm run lint` | Run ESLint |
+
+## License
+
+[MIT](LICENSE) © Nico Gufron
