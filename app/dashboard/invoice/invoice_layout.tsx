@@ -3,9 +3,10 @@
 import InvoiceEditorV2 from "@/app/components/invoice_editor_v2";
 import InvoicePreview from "@/app/components/invoice_preview";
 import { useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 
 interface Props {
-    user: any,
+    user: User | null,
     id?: string,
 }
 

@@ -3,12 +3,12 @@ import { toast } from "sonner";
 import { create } from "zustand";
 
 export interface FeedbackData {
-    email: "",
-    name: "",
-    issuesEncountered: "",
-    valuableFeatures: "",
-    improvementsWanted: "",
-    recommendWebsite: "",
+    email: string,
+    name: string,
+    issuesEncountered: string,
+    valuableFeatures: string,
+    improvementsWanted: string,
+    recommendWebsite: string,
 }
 
 type FeedbackStore = {
@@ -17,7 +17,7 @@ type FeedbackStore = {
     submitFeedback: (payload: FeedbackData) => Promise<boolean>;
 }
 
-export const useFeedbackStore = create<FeedbackStore>()((set, get) => ({
+export const useFeedbackStore = create<FeedbackStore>()((set) => ({
     isLoading: false,
 
     submitFeedback: async (payload) => {
@@ -34,8 +34,6 @@ export const useFeedbackStore = create<FeedbackStore>()((set, get) => ({
                 recommend_website: payload.recommendWebsite,
             }
 
-            console.log(payloadRev);
-
             const { error } = await supabase.from('feedback').insert(payloadRev);
 
             if (error) {
@@ -44,12 +42,11 @@ export const useFeedbackStore = create<FeedbackStore>()((set, get) => ({
             }
 
             return true;
-        } catch (err: any) {
-            toast.error(err.message);
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Failed to send feedback.");
             return false;
         } finally {
-            set({ isLoading: false })
-            return false;
+            set({ isLoading: false });
         }
     }
 }))

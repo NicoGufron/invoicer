@@ -51,7 +51,7 @@ const InvoicePreviewHero = forwardRef<HTMLDivElement>((_, ref) => {
                 rate: 100
             }
         ],
-        // taxRate: 0,
+        taxes: [],
         discountRate: 0,
         notes: "Thank you for your business. Please remit payment within the due date to avoid any late fees.",
         terms: "Payment is due within 30 days of the invoice date. Late payments may be subject to a 1.5% monthly interest charge.",

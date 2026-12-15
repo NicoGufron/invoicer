@@ -1,10 +1,11 @@
-import { createClient } from "@/lib/client";
+import { createClient } from "@/lib/server";
 import InvoiceLayout from "../invoice_layout";
 
 export default async function CreateInvoice() {
+    // Server Component: use the server client, which reads the session cookies.
     const supabase = await createClient();
 
-    const user  = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
 
     return (
         <section className="p-6 min-h-auto flex flex-col">

@@ -2,8 +2,7 @@
 
 import { FeedbackData, useFeedbackStore } from "@/app/stores/feedback.store";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldGroup, FieldLabel, FieldLegend } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -12,38 +11,33 @@ import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { toast } from "sonner";
 
+const EMPTY_FORM: FeedbackData = {
+    name: "",
+    email: "",
+    issuesEncountered: "",
+    valuableFeatures: "",
+    improvementsWanted: "",
+    recommendWebsite: "",
+};
+
 export default function FeedbackForm() {
 
     const submitFeedback = useFeedbackStore((s) => s.submitFeedback);
     const isLoading = useFeedbackStore((s) => s.isLoading);
 
-    const [form, setForm] = useState<FeedbackData>({
-        name: "",
-        email: "",
-        issuesEncountered: "",
-        valuableFeatures: "",
-        improvementsWanted: "",
-        recommendWebsite: "",
-    });
-
+    const [form, setForm] = useState<FeedbackData>(EMPTY_FORM);
 
     const handleSubmit = async () => {
-        try {
-            const res = await submitFeedback(form);
+        const ok = await submitFeedback(form);
 
-            if (res) {
-                toast.success("Thank you for your feedback!")
-            }
-        } catch (err) {
-
+        if (ok) {
+            toast.success("Thank you for your feedback!");
+            setForm(EMPTY_FORM);
         }
     };
 
-    const handleChange = (key: string, value: any) => {
-        setForm(prev => ({
-            ...prev,
-            [key] : key === "recommendedWebsite" ? value === "yes" : value
-        }))
+    const handleChange = (key: keyof FeedbackData, value: string) => {
+        setForm(prev => ({ ...prev, [key]: value }));
     }
 
     return (
@@ -55,27 +49,27 @@ export default function FeedbackForm() {
                     <FieldGroup>
                         <Field>
                             <FieldLabel>Your email</FieldLabel>
-                            <Input name="email" onChange={(e) => handleChange("email", e.currentTarget.value)}></Input>
+                            <Input name="email" value={form.email} onChange={(e) => handleChange("email", e.currentTarget.value)}></Input>
                         </Field>
                         <Field>
                             <FieldLabel>Your name</FieldLabel>
-                            <Input name="name" onChange={(e) => handleChange("name", e.currentTarget.value)}></Input>
+                            <Input name="name" value={form.name} onChange={(e) => handleChange("name", e.currentTarget.value)}></Input>
                         </Field>
                         <Field>
                             <FieldLabel>Did you encounter any issues or bugs while using the website? If yes, please explain</FieldLabel>
-                            <Textarea name="issuesEncountered" onChange={(e) => handleChange("issuesEncountered", e.currentTarget.value)}></Textarea>
+                            <Textarea name="issuesEncountered" value={form.issuesEncountered} onChange={(e) => handleChange("issuesEncountered", e.currentTarget.value)}></Textarea>
                         </Field>
 
                         <Field>
                             <FieldLabel>Which features do you find most valuable?</FieldLabel>
-                            <Input name="valuableFeatures" onChange={(e) => handleChange("valuableFeatures", e.currentTarget.value)}></Input>
+                            <Input name="valuableFeatures" value={form.valuableFeatures} onChange={(e) => handleChange("valuableFeatures", e.currentTarget.value)}></Input>
                         </Field>
 
                         <Field>
                             <FieldLabel>What improvements would you like to see in the website?</FieldLabel>
-                            <Textarea name="improvementsWanted" onChange={(e) => handleChange("improvementsWanted", e.currentTarget.value)}></Textarea>
+                            <Textarea name="improvementsWanted" value={form.improvementsWanted} onChange={(e) => handleChange("improvementsWanted", e.currentTarget.value)}></Textarea>
                         </Field>
-                       <RadioGroup onValueChange={(e) => handleChange('recommendWebsite', e)}>
+                       <RadioGroup value={form.recommendWebsite} onValueChange={(e) => handleChange('recommendWebsite', e)}>
                         <FieldLabel>Would you recommend this website for others?</FieldLabel>
                         <div className="flex items-center gap-3">
                             <RadioGroupItem value="yes"></RadioGroupItem>
@@ -89,7 +83,7 @@ export default function FeedbackForm() {
                     </FieldGroup>
                 </div>
                 <div className="mt-5">
-                    <Button onClick={handleSubmit}>{isLoading ? <Spinner></Spinner> : "Submit Form"}</Button>
+                    <Button onClick={handleSubmit} disabled={isLoading}>{isLoading ? <Spinner></Spinner> : "Submit Form"}</Button>
                 </div>
             </div >
         </div >
