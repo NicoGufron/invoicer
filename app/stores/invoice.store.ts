@@ -5,6 +5,12 @@ import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "./auth.store";
 import { INVOICE_STATUS, InvoiceStatus } from "@/lib/invoice-status";
 import { DEFAULT_CURRENCY } from "@/lib/utils";
+import { calcInvoiceTotals, calcLineAmount, normalizeTaxes, TaxLine } from "@/lib/invoice-totals";
+import { counterYearFor, formatInvoiceNumber, InvoiceNumberFormat, normalizeInvoiceNumberFormat } from "@/lib/invoice-number";
+
+// Re-exported so existing imports from the store keep working.
+export { calcLineAmount };
+export type { TaxLine };
 export interface LineItem {
     id: string,
     name: string,
@@ -19,6 +25,9 @@ export interface InvoiceData {
     id?: number,
     userId: string,
     invoiceNumber: string,
+    // Not saved. true while a new invoice shows the predicted next number: on first
+    // save the database hands out the real one. Typing a number turns it off.
+    autoNumber?: boolean,
     issueDate: string,
     dueDate: string,
     companyName: string,
@@ -32,7 +41,7 @@ export interface InvoiceData {
     clientNumber?: string,
     logoUrl: string | null,
     items: LineItem[];
-    // taxRate: number;
+    taxes: TaxLine[],
     totalAmount: number,
     discountRate: number;
     notes: string,
@@ -44,16 +53,9 @@ export interface InvoiceData {
 
 const uid = () => crypto.randomUUID();
 
-// Same maths as the preview and the PDF: each line is quantity x rate minus its discount.
-export const calcLineAmount = (item: LineItem) => {
-    const gross = item.quantity * item.rate;
-    if (!item.discount) return gross;
-    const discount = item.discountType === "percentage" ? gross * (item.discount / 100) : item.discount;
-    return gross - discount;
-}
-
-export const calcInvoiceTotal = (items: LineItem[]) =>
-    items.reduce((sum, item) => sum + calcLineAmount(item), 0);
+// What the client pays: after discounts, plus added taxes, minus withheld taxes.
+export const calcInvoiceTotal = (items: LineItem[], taxes: TaxLine[] = []) =>
+    calcInvoiceTotals(items, taxes).total;
 const year = new Date().getFullYear();
 
 const defaultInvoice: InvoiceData = {
@@ -69,6 +71,7 @@ const defaultInvoice: InvoiceData = {
     clientEmail: "client@example.com",
     clientNumber: "",
     invoiceNumber: "INV/" + year + "/001",
+    autoNumber: true,
     issueDate: new Date().toISOString().split("T")[0],
     dueDate: new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0],
     logoUrl: null,
@@ -81,7 +84,7 @@ const defaultInvoice: InvoiceData = {
         discount: 0,
         rate: 100
     }],
-    // taxRate: 0,
+    taxes: [],
     discountRate: 0,
     notes: "",
     terms: "",
@@ -91,7 +94,9 @@ const defaultInvoice: InvoiceData = {
 }
 
 const mappingInvoice = (raw: any): InvoiceData => ({
+    id: raw.id,
     invoiceNumber: raw.invoice_number,
+    autoNumber: false,
     userId: raw.user_id,
     issueDate: raw.issue_date,
     dueDate: raw.due_date,
@@ -102,7 +107,7 @@ const mappingInvoice = (raw: any): InvoiceData => ({
     partnerId: raw.partner_id,
     logoUrl: raw.logo_url,
     items: raw.items,
-    // taxRate: raw.tax_rate,
+    taxes: normalizeTaxes(raw.taxes),
     totalAmount: raw.total_amount,
     discountRate: raw.discount_rate,
     notes: raw.notes,
@@ -111,6 +116,23 @@ const mappingInvoice = (raw: any): InvoiceData => ({
     status: raw.status ?? INVOICE_STATUS.DRAFT,
     paidAt: raw.paid_at ?? null,
 })
+
+// Postgres error code for a unique constraint, here invoices (user_id, invoice_number).
+const UNIQUE_VIOLATION = "23505";
+const isUniqueViolation = (err: unknown) =>
+    typeof err === "object" && err !== null && (err as { code?: string }).code === UNIQUE_VIOLATION;
+
+// Read from the database at save time rather than from the company store, which
+// may not be loaded yet or may be older than a change made in another tab.
+async function fetchInvoiceNumberFormat(userId: string): Promise<InvoiceNumberFormat> {
+    const { data, error } = await createClient()
+        .from("company_profile")
+        .select("invoice_number_format")
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (error) throw error;
+    return normalizeInvoiceNumberFormat(data?.invoice_number_format);
+}
 
 export type CreateInvoicePayload = Omit<InvoiceData, 'id' | 'created_at' | 'updated_at'>
 interface InvoiceStore {
@@ -124,6 +146,10 @@ interface InvoiceStore {
     removeItem: (id: string) => void;
     updateItem: (id: string, patch: Partial<LineItem>) => void;
 
+    addTax: (tax: TaxLine) => void;
+    updateTax: (id: string, patch: Partial<TaxLine>) => void;
+    removeTax: (id: string) => void;
+
     setLogo: (url: string | null) => void;
     saveLogo: (file: File) => Promise<boolean>;
     removeLogo: () => Promise<boolean>;
@@ -131,7 +157,10 @@ interface InvoiceStore {
 
     resetInvoice: () => void;
 
-    saveDraftInvoice: (id?: string) => Promise<boolean>;
+    // Returns the saved invoice's id, or null if saving failed.
+    saveDraftInvoice: (id?: string) => Promise<string | null>;
+    // The number the next new invoice would get, for showing before it is saved.
+    getNextInvoiceNumber: (format: InvoiceNumberFormat, issueDate?: string) => Promise<string | null>;
     saveAndSendInvoice: (payload: InvoiceData, email: string) => void;
     deleteInvoice: (invoiceId: number) => Promise<boolean>;
     updateInvoiceStatus: (invoiceId: number, status: InvoiceStatus) => Promise<boolean>;
@@ -141,7 +170,7 @@ interface InvoiceStore {
 }
 
 
-export const useInvoiceStore = create<InvoiceStore>((set) => ({
+export const useInvoiceStore = create<InvoiceStore>((set, get) => ({
     isLoading: false,
     invoice: defaultInvoice,
     invoices: [],
@@ -189,6 +218,27 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
                 ...state.invoice,
                 items: state.invoice.items.map((i) => i.id === id ? { ...i, ...patch } : i)
             }
+        }))
+    },
+
+    addTax: (tax) => {
+        set((state) => ({
+            invoice: { ...state.invoice, taxes: [...state.invoice.taxes, tax] }
+        }))
+    },
+
+    updateTax: (id, patch) => {
+        set((state) => ({
+            invoice: {
+                ...state.invoice,
+                taxes: state.invoice.taxes.map((t) => t.id === id ? { ...t, ...patch } : t)
+            }
+        }))
+    },
+
+    removeTax: (id) => {
+        set((state) => ({
+            invoice: { ...state.invoice, taxes: state.invoice.taxes.filter((t) => t.id !== id) }
         }))
     },
 
@@ -340,26 +390,36 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
     },
 
     saveDraftInvoice: async (id) => {
+        const { invoice } = get();
+
+        // Check before anything reaches the database: a new invoice starts with
+        // partnerId 0, which no partner has, and with automatic numbering a failed
+        // insert would still use up an invoice number.
+        if (!Number(invoice.partnerId)) {
+            toast.error("Choose a partner before saving the invoice.");
+            return null;
+        }
+
         const supabase = createClient();
         set({ isLoading: true });
 
         try {
 
-            const { invoice } = useInvoiceStore.getState();
             const { data: { user } } = await supabase.auth.getUser();
 
             if (!user) {
                 toast.error("You must be logged in");
-                return false;
+                return null;
             }
 
             const payload = {
-                user_id: user?.id,
+                user_id: user.id,
                 invoice_number: invoice.invoiceNumber,
                 partner_id: invoice.partnerId,
                 issue_date: invoice.issueDate,
                 due_date: invoice.dueDate,
                 items: invoice.items,
+                taxes: invoice.taxes,
                 notes: invoice.notes,
                 terms: invoice.terms,
                 company_name: invoice.companyName,
@@ -369,32 +429,94 @@ export const useInvoiceStore = create<InvoiceStore>((set) => ({
                 logo_url: invoice.logoUrl,
                 // Calculated here, not taken from state: the preview only updates
                 // totalAmount while it is open, so it could be 0 or out of date.
-                total_amount: calcInvoiceTotal(invoice.items),
+                total_amount: calcInvoiceTotal(invoice.items, invoice.taxes),
                 currency: invoice.currency ?? DEFAULT_CURRENCY,
                 updated_at: new Date().toISOString()
             }
 
-            if (!id) {
-
-                // Only new invoices start as drafts. Editing must not reset a Sent or Paid status.
-                const { error } = await supabase.from("invoices").insert({ ...payload, status: INVOICE_STATUS.DRAFT });
-
-                if (error) throw error;
-                toast.success("Draft saved!");
-            } else {
-                const { error } = await supabase.from("invoices").update(payload).eq('id', id).eq('user_id', user?.id);
+            if (id) {
+                const { error } = await supabase.from("invoices").update(payload).eq('id', id).eq('user_id', user.id);
 
                 if (error) throw error;
 
                 toast.success("Draft updated!");
-
+                return id;
             }
-            return true;
-        } catch (err: any) {
-            toast.error(err.message);
-            return false;
+
+            // New invoice. Only new invoices start as drafts: editing must not reset a Sent or Paid status.
+            if (!invoice.autoNumber) {
+                const { data, error } = await supabase
+                    .from("invoices")
+                    .insert({ ...payload, status: INVOICE_STATUS.DRAFT })
+                    .select("id")
+                    .single();
+
+                if (error) throw error;
+
+                set((state) => ({ invoice: { ...state.invoice, id: data.id } }));
+                toast.success("Draft saved!");
+                return String(data.id);
+            }
+
+            // Automatic number: ask the database for the next one. If that number is
+            // already taken (an invoice numbered by hand), take the next one, a few times at most.
+            const format = await fetchInvoiceNumberFormat(user.id);
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const { data: sequence, error: claimError } = await supabase.rpc("claim_invoice_number", {
+                    p_year: counterYearFor(format, invoice.issueDate),
+                });
+                if (claimError) throw claimError;
+
+                const invoiceNumber = formatInvoiceNumber(format, sequence, invoice.issueDate);
+                const { data, error } = await supabase
+                    .from("invoices")
+                    .insert({ ...payload, invoice_number: invoiceNumber, status: INVOICE_STATUS.DRAFT })
+                    .select("id")
+                    .single();
+
+                if (error?.code === UNIQUE_VIOLATION) continue;
+                if (error) throw error;
+
+                set((state) => ({
+                    invoice: { ...state.invoice, id: data.id, invoiceNumber, autoNumber: false }
+                }));
+                toast.success(`Draft saved as ${invoiceNumber}`);
+                return String(data.id);
+            }
+
+            throw new Error("Could not find a free invoice number. Check the next number in Settings.");
+        } catch (err) {
+            if (isUniqueViolation(err)) {
+                const { invoice } = get();
+                toast.error(`Invoice number ${invoice.invoiceNumber} is already used. Change it and save again.`);
+            } else {
+                toast.error(err instanceof Error ? err.message : (err as { message?: string })?.message ?? "Failed to save invoice");
+            }
+            return null;
         } finally {
             set({ isLoading: false });
+        }
+    },
+
+    getNextInvoiceNumber: async (format, issueDate) => {
+        const supabase = createClient();
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return null;
+
+            const { data, error } = await supabase
+                .from("invoice_counters")
+                .select("next_number")
+                .eq("user_id", user.id)
+                .eq("year", counterYearFor(format, issueDate))
+                .maybeSingle();
+            if (error) throw error;
+
+            // No counter yet for this year: the first invoice is number 1.
+            return formatInvoiceNumber(format, data?.next_number ?? 1, issueDate);
+        } catch (err) {
+            console.error("Failed to get the next invoice number", err);
+            return null;
         }
     },
 

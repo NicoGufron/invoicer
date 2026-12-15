@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/client";
 import { toast } from "sonner";
 import { create } from "zustand";
+import { normalizeTaxes, TaxLine } from "@/lib/invoice-totals";
+import { InvoiceNumberFormat, normalizeInvoiceNumberFormat } from "@/lib/invoice-number";
 
 export interface CompanyData {
     id: number
@@ -16,6 +18,10 @@ export interface CompanyData {
     city: string,
     default_terms: string,
     default_notes: string,
+    // Taxes added to every new invoice, e.g. PPN for a PKP-registered business.
+    defaultTaxes: TaxLine[],
+    // How new invoices are numbered (prefix, year, month, digits...).
+    invoiceNumberFormat: InvoiceNumberFormat,
 }
 
 // Stored in company_profile.company_type as the value; shown to the user as the label.
@@ -53,6 +59,8 @@ const mappingCompanyData = (raw: any) : CompanyData => ({
     city: raw.city,
     default_notes: raw.default_notes,
     default_terms: raw.default_terms,
+    defaultTaxes: normalizeTaxes(raw.default_taxes),
+    invoiceNumberFormat: normalizeInvoiceNumberFormat(raw.invoice_number_format),
 })
 
 // A profile that has not been saved yet. id 0 tells saveCompanyUpdate to insert instead of update.
@@ -69,6 +77,8 @@ const emptyCompany = (userId: string): CompanyData => ({
     city: "",
     default_terms: "",
     default_notes: "",
+    defaultTaxes: [],
+    invoiceNumberFormat: normalizeInvoiceNumberFormat(null),
 })
 
 interface CompanyStore {
@@ -83,6 +93,10 @@ interface CompanyStore {
     getCountries: () => void;
     updateCompany: (patch: Partial<CompanyData>) => void;
     saveCompanyUpdate: (id: number, company: Partial<CompanyData>) => Promise<boolean>;
+
+    // The invoice_counters row for a year (0 = the counter that never restarts).
+    getNextInvoiceSequence: (year: number) => Promise<number | null>;
+    setNextInvoiceSequence: (year: number, next: number) => Promise<boolean>;
 }
 
 export const useCompanyStore = create<CompanyStore>((set, get) => ({
@@ -181,6 +195,9 @@ export const useCompanyStore = create<CompanyStore>((set, get) => ({
                 city: company?.city,
                 default_terms: company?.default_terms,
                 default_notes: company?.default_notes,
+                // undefined is left out of the request, so saving other settings keeps the taxes.
+                default_taxes: company?.defaultTaxes,
+                invoice_number_format: company?.invoiceNumberFormat,
                 updated_at: new Date().toISOString()
             }
 
@@ -219,5 +236,47 @@ export const useCompanyStore = create<CompanyStore>((set, get) => ({
         } finally {
             set({isUpdating: false})
         }
-    }
+    },
+    getNextInvoiceSequence: async (year) => {
+        const supabase = createClient();
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return null;
+
+            const { data, error } = await supabase
+                .from("invoice_counters")
+                .select("next_number")
+                .eq("user_id", user.id)
+                .eq("year", year)
+                .maybeSingle();
+            if (error) throw error;
+
+            // No counter yet: the first invoice will be number 1.
+            return data?.next_number ?? 1;
+        } catch (err) {
+            console.error("Failed to load the invoice counter", err);
+            return null;
+        }
+    },
+
+    setNextInvoiceSequence: async (year, next) => {
+        const supabase = createClient();
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error("You must be logged in");
+                return false;
+            }
+
+            const { error } = await supabase
+                .from("invoice_counters")
+                .upsert({ user_id: user.id, year, next_number: next }, { onConflict: "user_id,year" });
+            if (error) throw error;
+
+            return true;
+        } catch (err) {
+            toast.error(`Failed to save the next invoice number: ${err instanceof Error ? err.message : (err as { message?: string })?.message ?? "unknown error"}`);
+            return false;
+        }
+    },
 }))

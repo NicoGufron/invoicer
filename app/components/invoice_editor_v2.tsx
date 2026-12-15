@@ -18,6 +18,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { useCompanyStore } from "../stores/company.store";
 import { registerFonts } from "@/lib/helper";
+import { LOGO_ACCEPT, validateLogoFile } from "@/lib/logo";
+import { calcInvoiceTotals, calcLineAmount, taxLabel } from "@/lib/invoice-totals";
+import TaxLinesEditor from "./tax_lines_editor";
 import { useRouter } from "next/navigation";
 
 interface Props {
@@ -46,13 +49,18 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     const resetInvoice = useInvoiceStore((s) => s.resetInvoice);
     const getInvoice = useInvoiceStore((s) => s.getInvoice);
     const saveDraftInvoice = useInvoiceStore((s) => s.saveDraftInvoice);
+    const getNextInvoiceNumber = useInvoiceStore((s) => s.getNextInvoiceNumber);
+    const router = useRouter();
+
+    // The store shows its own success or error message.
     const handleSaveDraft = async (id?: string) => {
-        const res = await saveDraftInvoice(id);
+        const savedId = await saveDraftInvoice(id);
 
-        if (res) {
-            toast.success("Invoice succesfully saved as draft");
+        // A new invoice now exists: continue on its edit page, so saving again
+        // updates it instead of creating a second copy with another number.
+        if (savedId && !id) {
+            router.replace(`/dashboard/invoice/edit/${savedId}`);
         }
-
     }
 
     const handleExport = async (format?: string) => {
@@ -66,13 +74,6 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
             await registerFonts(pdf);
 
-            const itemAmount = (item: LineItem) => {
-                const gross = item.quantity * item.rate;
-                const discount = item.discountType === "percentage"
-                    ? gross * item.discount / 100
-                    : item.discount;
-                return gross - discount;
-            };
 
             pdf.setFillColor(67, 56, 202);
             pdf.rect(0, 0, pageWidth, 5, "F");
@@ -259,7 +260,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                         ? item.discountType === "percentage" ? `${item.discount}%` : fmt(item.discount, invoice.currency)
                         : "-",
                     fmt(item.rate, invoice.currency),
-                    fmt(itemAmount(item), invoice.currency),
+                    fmt(calcLineAmount(item), invoice.currency),
                 ];
                 pdf.setFontSize(8);
                 values.forEach((value, index) => {
@@ -271,15 +272,14 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                 pdf.line(margin, y - 2, right, y - 2);
             }
 
-            const subtotal = invoice.items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-            const discounts = invoice.items.reduce((sum, item) => sum + item.quantity * item.rate - itemAmount(item), 0);
-            const total = invoice.items.reduce((sum, item) => sum + itemAmount(item), 0);
+            const { subtotal, discounts, taxes, total } = calcInvoiceTotals(invoice.items, invoice.taxes);
             const noteColumnWidth = (pageWidth - margin * 2 - 12) / 2;
             const noteLines = invoice.notes ? pdf.splitTextToSize(invoice.notes, noteColumnWidth) : [];
             const termsLines = invoice.terms ? pdf.splitTextToSize(invoice.terms, noteColumnWidth) : [];
             const hasFooter = noteLines.length > 0 || termsLines.length > 0;
             const footerHeight = hasFooter ? 10 + Math.max(noteLines.length, termsLines.length) * 4 : 0;
-            const summaryHeight = discounts > 0 ? 31 : 25;
+            // 25 mm for subtotal and total, plus 6 mm per extra row.
+            const summaryHeight = 25 + ((discounts > 0 ? 1 : 0) + taxes.length) * 6;
             const footerGap = hasFooter ? 8 : 0;
 
             if (y + summaryHeight + footerGap + footerHeight > pageHeight - margin) {
@@ -296,6 +296,13 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             if (discounts > 0) {
                 pdf.text("Discounts", 145, y);
                 pdf.text(`-${fmt(discounts, invoice.currency)}`, right, y, { align: "right" });
+                y += 6;
+            }
+            for (const tax of taxes) {
+                const sign = tax.type === "withhold" ? "-" : "+";
+                // One line only, so a long custom name can't run into the amount.
+                pdf.text(pdf.splitTextToSize(taxLabel(tax), 24)[0], 145, y);
+                pdf.text(`${sign}${fmt(tax.amount, invoice.currency)}`, right, y, { align: "right" });
                 y += 6;
             }
             pdf.setDrawColor(26, 26, 26);
@@ -377,8 +384,27 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             companyNumber: userCompany.companyPhoneNumber,
             notes: userCompany.default_notes,
             terms: userCompany.default_terms,
+            // Fresh ids, so the invoice's taxes are its own copies of the defaults.
+            taxes: (userCompany.defaultTaxes ?? []).map((tax) => ({ ...tax, id: crypto.randomUUID() })),
         })
     }, [userCompany])
+
+    // New invoices show the number they will most likely get. The real one is
+    // handed out by the database on first save (see saveDraftInvoice).
+    const autoNumber = useInvoiceStore((s) => s.invoice.autoNumber);
+    const issueDate = useInvoiceStore((s) => s.invoice.issueDate);
+    const numberFormat = userCompany?.invoiceNumberFormat;
+    useEffect(() => {
+        if (demo || id || !autoNumber || !numberFormat) return;
+
+        let cancelled = false;
+        getNextInvoiceNumber(numberFormat, issueDate).then((next) => {
+            // Skip if the user typed their own number while this was loading.
+            if (cancelled || !next || !useInvoiceStore.getState().invoice.autoNumber) return;
+            updateInvoice({ invoiceNumber: next });
+        });
+        return () => { cancelled = true; };
+    }, [demo, id, autoNumber, numberFormat, issueDate, getNextInvoiceNumber, updateInvoice])
 
     return (
         <div className="flex flex-col gap-6 p-5">
@@ -391,8 +417,8 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                         {/* <DropdownMenuLabel>Export as:</DropdownMenuLabel> */}
-                        <DropdownMenuItem onClick={() => handleExport("pdf")}><NotepadTextDashed></NotepadTextDashed>PDF (Text)</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleExport("image")}><NotepadTextDashed></NotepadTextDashed>PDF (Image)</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleExport("pdf")}><NotepadTextDashed></NotepadTextDashed>PDF</DropdownMenuItem>
+                        {/* <DropdownMenuItem onClick={() => handleExport("image")}><NotepadTextDashed></NotepadTextDashed>PDF (Image)</DropdownMenuItem> */}
 
                         <DropdownMenuItem onClick={() => handleExport("json")}><FileJson></FileJson>JSON</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -412,6 +438,8 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             </div>
             <hr></hr>
             <LineItemsSections></LineItemsSections>
+            <hr></hr>
+            <TaxSection></TaxSection>
             <hr></hr>
             {/* <FinancialsSection></FinancialsSection>
             <hr></hr> */}
@@ -444,6 +472,15 @@ function LogoSection() {
     const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+
+        const error = validateLogoFile(file);
+        if (error) {
+            toast.error(error);
+            // Clear the input so the same file can be picked again after resizing it.
+            e.target.value = "";
+            return;
+        }
+
         const reader = new FileReader();
         reader.onload = (ev) => setLogo(ev.target?.result as string);
         reader.readAsDataURL(file);
@@ -456,7 +493,7 @@ function LogoSection() {
     return (
         <div>
             <p className="font-bold text-xl mb-5">Upload Logo</p>
-            <Input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile}></Input>
+            <Input ref={fileRef} type="file" accept={LOGO_ACCEPT} className="hidden" onChange={handleFile}></Input>
             {
                 logoUrl ? (
                     <div className="relative w-fit">
@@ -606,9 +643,14 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
     ) => {
         const nextValue = typeof value === "string" ? value : value.currentTarget.value;
         updateInvoice({
-            [key]: nextValue
+            [key]: nextValue,
+            // A number typed by hand is kept as it is: no automatic number on save.
+            ...(key === "invoiceNumber" ? { autoNumber: false } : {}),
         })
     }
+
+    const autoNumber = useInvoiceStore((s) => s.invoice.autoNumber);
+    const isNewInvoice = !invoice.id;
 
     const [openPartner, setOpenPartner] = useState(false);
 
@@ -640,6 +682,24 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                 <Field className="w-1/2">
                     <FieldLabel>Invoice Number</FieldLabel>
                     <Input value={invoiceNumber ?? ""} onChange={(e) => handleChange("invoiceNumber", e)}></Input>
+                    {!demo && isNewInvoice && (
+                        autoNumber ? (
+                            <p className="text-xs text-muted-foreground">
+                                Numbered automatically when you save. Type here to use your own number.
+                            </p>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                Using your own number.{" "}
+                                <button
+                                    type="button"
+                                    className="underline cursor-pointer hover:text-foreground"
+                                    onClick={() => updateInvoice({ autoNumber: true })}
+                                >
+                                    Use the next automatic number
+                                </button>
+                            </p>
+                        )
+                    )}
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                     <Field>
@@ -696,7 +756,7 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                         </Popover>
                     </Field>
                     <Field className="">
-                        <FieldLabel>Choose Partner</FieldLabel>
+                        <FieldLabel>Choose Partner <span className="text-destructive" aria-hidden="true">*</span><span className="sr-only">(required)</span></FieldLabel>
                         <Popover open={openPartner} onOpenChange={setOpenPartner}>
                             <PopoverTrigger asChild>
                                 <Button className="justify-between" variant="outline">{selectedPartner?.name ?? "Choose Partner"}<ChevronDown></ChevronDown></Button>
@@ -938,6 +998,49 @@ function LineItemsSections() {
 //         </div>
 //     );
 // }
+
+function TaxSection() {
+    const items = useInvoiceStore((s) => s.invoice.items);
+    const taxes = useInvoiceStore((s) => s.invoice.taxes);
+    const currency = useInvoiceStore((s) => s.invoice.currency);
+    const addTax = useInvoiceStore((s) => s.addTax);
+    const updateTax = useInvoiceStore((s) => s.updateTax);
+    const removeTax = useInvoiceStore((s) => s.removeTax);
+
+    const totals = calcInvoiceTotals(items, taxes);
+
+    return (
+        <div>
+            <p className="text-xl font-bold text-[var(--primary)] mb-5">Taxes</p>
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_16rem] gap-6">
+                <TaxLinesEditor taxes={taxes} onAdd={addTax} onUpdate={updateTax} onRemove={removeTax} />
+
+                <div className="text-sm flex flex-col gap-1.5 lg:border-l lg:pl-6">
+                    <div className="flex justify-between text-muted-foreground">
+                        <span>Subtotal</span>
+                        <span>{fmt(totals.subtotal, currency)}</span>
+                    </div>
+                    {totals.discounts > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                            <span>Discounts</span>
+                            <span>−{fmt(totals.discounts, currency)}</span>
+                        </div>
+                    )}
+                    {totals.taxes.map((tax) => (
+                        <div key={tax.id} className="flex justify-between text-muted-foreground">
+                            <span>{taxLabel(tax)}</span>
+                            <span>{tax.type === "withhold" ? "−" : "+"}{fmt(tax.amount, currency)}</span>
+                        </div>
+                    ))}
+                    <div className="flex justify-between font-semibold border-t pt-2 mt-1">
+                        <span>Total due</span>
+                        <span className="text-[var(--primary)]">{fmt(totals.total, currency)}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function NotesSection() {
     const notes = useInvoiceStore((s) => s.invoice.notes);

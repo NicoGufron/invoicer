@@ -1,7 +1,8 @@
 "use client";
 
 import { fmt, formatDate } from "@/lib/utils";
-import { LineItem, useInvoiceStore } from "../stores/invoice.store";
+import { useInvoiceStore } from "../stores/invoice.store";
+import { calcInvoiceTotals, calcLineAmount, taxLabel } from "@/lib/invoice-totals";
 import { forwardRef, useEffect } from "react";
 
 const InvoicePreview = forwardRef<HTMLDivElement>((_, ref) => {
@@ -9,30 +10,12 @@ const InvoicePreview = forwardRef<HTMLDivElement>((_, ref) => {
     const updateInvoice = useInvoiceStore((s) => s.updateInvoice);
     // const { subtotal, discountAmt, taxAmt, total } = useInvoiceTotals();
 
-    const { items, discountRate, currency } = invoice;
+    const { items, currency } = invoice;
     // const discountAmt = subtotal * (discountRate / 100);
     // const taxableAmt = subtotal - discountAmt;
 
-    const itemAmount = (item: LineItem) => {
-        const gross = item.quantity * item.rate;
-        if (item.discount === 0) return gross;
-
-        const discountAmt = item.discountType === "percentage" ? gross * (item.discount / 100) : item.discount
-        return gross - discountAmt;
-    }
-
-    const subtotal = items.reduce((sum, i) => sum + i.quantity * i.rate, 0);
-    const totalDiscounts = items.reduce((sum, i) => {
-        const gross = i.quantity * i.rate;
-        if (i.discount === 0) return sum;
-        const discountAmt = i.discountType === "percentage" ? gross * (i.discount / 100) : i.discount
-
-        return sum + discountAmt;
-    }, 0)
-
-    const afterDiscount = subtotal - totalDiscounts;
-    // const taxAmt = afterDiscount * (taxRate / 100);
-    const total = afterDiscount;
+    // Same maths as the editor, the PDF and the saved total.
+    const { subtotal, discounts: totalDiscounts, taxes, total } = calcInvoiceTotals(items, invoice.taxes ?? []);
 
     useEffect(() => {
         updateInvoice({
@@ -132,7 +115,7 @@ const InvoicePreview = forwardRef<HTMLDivElement>((_, ref) => {
                                                     {fmt(item.quantity * item.rate, currency)}
                                                 </span>
                                             )}
-                                            {fmt(itemAmount(item), currency)}
+                                            {fmt(calcLineAmount(item), currency)}
                                         </td>
                                     </tr>
                                 ))
@@ -152,18 +135,12 @@ const InvoicePreview = forwardRef<HTMLDivElement>((_, ref) => {
                                     <span className="font-bold">-{fmt(totalDiscounts, currency)}</span>
                                 </div>
                             )}
-                            {/* {invoice.discountRate > 0 && (
-                                <div className="flex justify-between py-1.5 text-[#666]">
-                                    <span>Discount ({invoice.discountRate}%)</span>
-                                    <span className="text-green-600">−{fmt(discountAmt, currency)}</span>
+                            {taxes.map((tax) => (
+                                <div key={tax.id} className="flex justify-between py-1.5 text-[#666]">
+                                    <span>{taxLabel(tax)}</span>
+                                    <span className="font-bold">{tax.type === "withhold" ? "−" : "+"}{fmt(tax.amount, currency)}</span>
                                 </div>
-                            )}
-                            {invoice.taxRate > 0 && (
-                                <div className="flex justify-between py-1.5 text-[#666]">
-                                    <span>Tax ({invoice.taxRate}%)</span>
-                                    <span>{fmt(taxAmt, currency)}</span>
-                                </div>
-                            )} */}
+                            ))}
                             <div className="flex justify-between py-3 mt-1 border-t-2 border-[#1a1a1a] font-semibold text-base">
                                 <span>Total Due</span>
                                 <span className="text-primary">{fmt(total, currency)}</span>
