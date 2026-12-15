@@ -13,10 +13,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { useInvoiceStore } from "../stores/invoice.store";
-
-// Keep this in step with the "logo" bucket's file size limit in Supabase Storage,
-// so a too-large file is refused when picked instead of failing on save.
-const MAX_LOGO_MB = 2;
+import { LOGO_ACCEPT, validateLogoFile } from "@/lib/logo";
+import { TaxLine } from "@/lib/invoice-totals";
+import TaxLinesEditor from "./tax_lines_editor";
+import InvoiceNumberSettings from "./invoice_number_settings";
+import { counterYearFor, InvoiceNumberFormat, normalizeInvoiceNumberFormat } from "@/lib/invoice-number";
 
 export default function Settings() {
 
@@ -28,6 +29,31 @@ export default function Settings() {
     const [companyTermsAndNotes, setCompanyTermsAndNotes] = useState<Partial<CompanyData>>();
 
     const [defaultCurrency, setDefaultCurrency] = useState("");
+
+    // Edited here and only sent when "Save changes" is pressed.
+    // null until the user changes something, so the saved list shows until then.
+    const [editedTaxes, setEditedTaxes] = useState<TaxLine[] | null>(null);
+    const defaultTaxes = editedTaxes ?? company?.defaultTaxes ?? [];
+
+    // Invoice numbering, same idea: edits are kept here until "Save changes".
+    const getNextInvoiceSequence = useCompanyStore((s) => s.getNextInvoiceSequence);
+    const setNextInvoiceSequence = useCompanyStore((s) => s.setNextInvoiceSequence);
+    const [editedFormat, setEditedFormat] = useState<InvoiceNumberFormat | null>(null);
+    const numberFormat = editedFormat ?? company?.invoiceNumberFormat ?? normalizeInvoiceNumberFormat(null);
+    // Which counter "Next number" belongs to: this year's, or the one that never restarts.
+    const counterYear = counterYearFor(numberFormat);
+    const [loadedNext, setLoadedNext] = useState<{ year: number, next: number } | null>(null);
+    const [editedNext, setEditedNext] = useState<number | null>(null);
+    const nextNumber = editedNext ?? (loadedNext?.year === counterYear ? loadedNext.next : null);
+
+    useEffect(() => {
+        if (!company) return;
+        let cancelled = false;
+        getNextInvoiceSequence(counterYear).then((next) => {
+            if (!cancelled && next !== null) setLoadedNext({ year: counterYear, next });
+        });
+        return () => { cancelled = true; };
+    }, [company, counterYear, getNextInvoiceSequence])
     
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [logoRemoved, setLogoRemoved] = useState(false);
@@ -66,7 +92,23 @@ export default function Settings() {
         if (!company) return;
 
         // Each part shows its own error toast when it fails; this only decides the summary.
-        const savedDetails = await saveCompanyUpdate(company.id, companyTermsAndNotes ?? {});
+        let savedDetails = await saveCompanyUpdate(company.id, {
+            ...(companyTermsAndNotes ?? {}),
+            ...(editedTaxes ? { defaultTaxes: editedTaxes } : {}),
+            ...(editedFormat ? { invoiceNumberFormat: editedFormat } : {}),
+        });
+        if (savedDetails) {
+            setEditedTaxes(null);
+            setEditedFormat(null);
+        }
+
+        if (savedDetails && editedNext !== null) {
+            savedDetails = await setNextInvoiceSequence(counterYear, editedNext);
+            if (savedDetails) {
+                setLoadedNext({ year: counterYear, next: editedNext });
+                setEditedNext(null);
+            }
+        }
 
         let logoChanged = false;
         let savedLogo = true;
@@ -86,9 +128,9 @@ export default function Settings() {
         if (savedDetails && savedLogo) {
             toast.success("Changes saved");
         } else if (savedDetails && logoChanged) {
-            toast.warning("Notes and terms saved, but the logo was not changed");
+            toast.warning("Settings saved, but the logo was not changed");
         } else if (savedLogo && logoChanged) {
-            toast.warning("Logo saved, but notes and terms were not");
+            toast.warning("Logo saved, but the other settings were not");
         }
     }
 
@@ -123,13 +165,9 @@ export default function Settings() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-            toast.error("Please upload a valid image file (JPEG, PNG, or WebP)");
-            return;
-        }
-
-        if (file.size > MAX_LOGO_MB * 1024 * 1024) {
-            toast.error(`The logo must be ${MAX_LOGO_MB} MB or smaller`);
+        const error = validateLogoFile(file);
+        if (error) {
+            toast.error(error);
             // Clear the input so the same file can be picked again after resizing it.
             e.target.value = "";
             return;
@@ -156,8 +194,8 @@ export default function Settings() {
             <div>
                 <div className="flex flex-col gap-5 mt-5">
                     <div>
-                        <p className="font-medium text-sm mb-5">Upload Logo</p>
-                        <Input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile}></Input>
+                        <p className="font-bold text-sm mb-5">Upload Logo</p>
+                        <Input ref={fileRef} type="file" accept={LOGO_ACCEPT} className="hidden" onChange={handleFile}></Input>
                         {
                             logoUrl ? (
                                 <div className="relative w-fit">
@@ -183,7 +221,7 @@ export default function Settings() {
                     <div className="grid grid-cols-2 gap-5">
 
                         <div className="flex flex-col items-start gap-2.5">
-                            <p className="font-medium text-sm">Set Default Currency</p>
+                            <p className="font-bold text-sm">Set Default Currency</p>
                             <Popover>
                                 <PopoverTrigger asChild className="w-full">
                                     <Button variant="outline" className="justify-between">$ USD - US Dollar<ChevronDownIcon /></Button>
@@ -204,18 +242,13 @@ export default function Settings() {
                                 </PopoverContent>
                             </Popover>
                         </div>
-                        <div className="flex flex-col">
-                            <Field>
-                                <FieldLabel>Default Invoice Format</FieldLabel>
-                                <div className="flex flex-row gap-2.5 items-center">
-                                    <Input placeholder="INV" className="w-1/8" maxLength={3}></Input>
-                                    -
-                                    <Input placeholder="001" className="w-full"></Input>
-
-                                </div>
-                            </Field>
-                        </div>
                     </div>
+                    <InvoiceNumberSettings
+                        format={numberFormat}
+                        onFormatChange={(patch) => setEditedFormat({ ...numberFormat, ...patch })}
+                        nextNumber={nextNumber}
+                        onNextNumberChange={setEditedNext}
+                    />
                     <Field>
                         <FieldLabel>Notes</FieldLabel>
                         <Textarea rows={3} defaultValue={company?.default_notes} onChange={(e) => handleChange('default_notes', e.currentTarget.value)}></Textarea>
@@ -224,6 +257,18 @@ export default function Settings() {
                         <FieldLabel>Terms</FieldLabel>
                         <Textarea rows={3} defaultValue={company?.default_terms} onChange={(e) => handleChange('default_terms', e.currentTarget.value)}></Textarea>
                     </Field>
+                    <div>
+                        <p className="font-medium text-sm">Default Taxes</p>
+                        <p className="text-xs text-muted-foreground mb-3">
+                            Added to every new invoice. You can still change or remove them on each invoice.
+                        </p>
+                        <TaxLinesEditor
+                            taxes={defaultTaxes}
+                            onAdd={(tax) => setEditedTaxes([...defaultTaxes, tax])}
+                            onUpdate={(id, patch) => setEditedTaxes(defaultTaxes.map((t) => t.id === id ? { ...t, ...patch } : t))}
+                            onRemove={(id) => setEditedTaxes(defaultTaxes.filter((t) => t.id !== id))}
+                        />
+                    </div>
                 </div>
                 <Button className="mt-5" onClick={handleUpdateCompany} disabled={isUpdating || isSavingLogo}>{isUpdating || isSavingLogo ? <Spinner></Spinner> : "Save changes"}</Button>
             </div>

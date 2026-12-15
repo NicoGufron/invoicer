@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "../stores/auth.store";
 import Link from "next/link";
+import OAuthButtons from "../components/oauth_buttons";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -65,6 +66,7 @@ export default function RegisterPage() {
                 <div className="p-10 flex items-center justify-center">
                     <div className="p-5 flex flex-col w-1/2 justify-center gap-5">
                         <p className="text-3xl text-[var(--primary)] font-bold pb-5 text-center">Register Account</p>
+                        <OAuthButtons></OAuthButtons>
                         <Field>
                             <FieldLabel>Email</FieldLabel>
                             <Input placeholder="Your email" defaultValue={email} onBlur={(e) => setEmail(e.currentTarget.value)}></Input>

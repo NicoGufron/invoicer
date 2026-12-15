@@ -13,9 +13,23 @@ export async function GET(request: NextRequest) {
 
     if (code) {
         const supabase = await createClient();
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
         if (!error) {
+            // First OAuth sign-in (e.g. GitHub): the provider gives full_name/name/user_name,
+            // but the app reads the same profile details that email sign-up saves.
+            const meta = data.user?.user_metadata ?? {};
+            if (data.user && !meta.fullName) {
+                await supabase.auth.updateUser({
+                    data: {
+                        fullName: meta.full_name ?? meta.name ?? meta.user_name ?? "",
+                        phoneNumber: meta.phoneNumber ?? "",
+                        profileSetup: meta.profileSetup ?? false,
+                        companySetup: meta.companySetup ?? false,
+                    },
+                });
+            }
+
             return NextResponse.redirect(`${origin}${safeNext}`);
         }
     }

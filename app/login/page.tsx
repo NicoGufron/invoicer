@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
+import OAuthButtons from "../components/oauth_buttons";
 
 export default function LoginPage() {
 
@@ -40,16 +41,7 @@ export default function LoginPage() {
                     <div className="p-5 flex flex-col w-1/2 justify-center gap-5 rounded-xl">
                         <p className="text-3xl font-bold text-center text-[var(--primary)]">Login</p>
                         <p className="text-sm pb-5 text-center text-muted-foreground">Welcome back!</p>
-                        {/* <div className="grid grid-cols-2 gap-5">
-                            <Button variant="outline" className="w-full">Google</Button>
-                            <Button variant="outline" className="w-full">Github</Button>
-
-                        </div>
-                        <span className="grid grid-cols-3 gap-4 my-2 items-center">
-                            <div className="h-px flex-1 bg-gray-200"></div>
-                            <span className="uppercase text-muted-foreground text-xs whitespace-nowrap">or continue with</span>
-                            <div className="h-px flex-1 bg-gray-200"></div>   
-                        </span> */}
+                        <OAuthButtons></OAuthButtons>
                         <Field>
                             <FieldLabel>Email</FieldLabel>
                             <Input placeholder="Your email" onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
@@ -74,7 +66,7 @@ export default function LoginPage() {
                             </InputGroup>
                         </Field>
                         <Button onClick={handleLogin} className="bg-[var(--primary)] w-full cursor-pointer">{isLoading ? <Spinner></Spinner> : "Login"}</Button>
-                        <p className="text-sm text-center">Don't have any account? <Link href="/register" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Click here</Link></p>
+                        <p className="text-sm text-center">Don&nbsp;t have any account? <Link href="/register" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Click here</Link></p>
                     </div>
                 </div>
                 <div className="bg-[var(--primary)] h-full rounded-xl py-10 px-15 flex flex-col">

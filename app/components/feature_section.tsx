@@ -30,7 +30,7 @@ export default function FeatureSection() {
         },
         {
             title: "Discount & taxes",
-            subtitle: "Apply percentage or fixed discounts per line item or invoice-wide. Transparently calculated, clearly shown.",
+            subtitle: "Percentage or fixed discounts per line item, plus taxes such as PPN, PPh 23 or VAT. Transparently calculated, clearly shown.",
             icon: "💸",
             dark: true,
         },

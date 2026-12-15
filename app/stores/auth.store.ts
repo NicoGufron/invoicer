@@ -7,12 +7,16 @@ type UserMetadata = {
     phoneNumber: string,
 }
 
+// Providers turned on in Supabase (Authentication → Sign In / Providers).
+export type OAuthProvider = "github";
+
 type AuthStore = {
     user: any,
     isLoading: boolean,
     isUpdatingProfile: boolean,
 
     login: (email: string, password: string) => Promise<boolean>;
+    loginWithOAuth: (provider: OAuthProvider) => Promise<void>;
     logout: () => Promise<boolean>;
     initialize: () => void;
     createUser: (email: string, password: string, metadata: UserMetadata) => Promise<boolean>;
@@ -47,6 +51,25 @@ export const useAuthStore = create<AuthStore>()(
                 return false;
             } finally {
                 set({ isLoading: false })
+            }
+        },
+
+        // Sends the browser to the provider. It comes back through Supabase to
+        // /auth/callback, which creates the session and goes on to the dashboard.
+        loginWithOAuth: async (provider) => {
+            const supabase = createClient();
+            set({ isLoading: true });
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider,
+                options: {
+                    redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/home`,
+                },
+            });
+
+            // On success the page is already navigating away, so keep the spinner.
+            if (error) {
+                toast.error(error.message);
+                set({ isLoading: false });
             }
         },
         logout: async () => {

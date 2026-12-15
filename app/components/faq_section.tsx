@@ -15,8 +15,8 @@ export default function FaqSection() {
         },
         {
             value: "customtax",
-            question: "Can I customize taxes and discounts per line item?",
-            answer: "Absolutely. Apply per-item percentage or fixed discounts, and configure multiple tax rates (VAT, GST, Sales Tax) with automatic sum calculation and custom tax identifiers."
+            question: "Can I add taxes and discounts?",
+            answer: "Yes. Give each line item a percentage or fixed discount, then add as many taxes as the invoice needs: PPN and PPh 23 are one click away, and you can add any other rate such as VAT, GST or sales tax. Taxes can be added to the total or withheld from it, and you can set default taxes for every new invoice. Invoicer shows tax amounts on your invoice but does not issue an official e-Faktur: PKP-registered businesses still create that in Coretax."
         },
         {
             value: "freeinvoicer",
