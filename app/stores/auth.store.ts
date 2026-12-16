@@ -8,7 +8,7 @@ type UserMetadata = {
 }
 
 // Providers turned on in Supabase (Authentication → Sign In / Providers).
-export type OAuthProvider = "github";
+export type OAuthProvider = "github" | "google";
 
 type AuthStore = {
     user: any,

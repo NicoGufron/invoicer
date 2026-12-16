@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { InvoiceData, LineItem, useInvoiceStore } from "../stores/invoice.store";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronDown, ChevronDownIcon, EyeIcon, FileJson, NotepadTextDashed, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Check, ChevronDown, ChevronDownIcon, EyeIcon, FileJson, Info, NotepadTextDashed, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,8 @@ import { LOGO_ACCEPT, validateLogoFile } from "@/lib/logo";
 import { calcInvoiceTotals, calcLineAmount, taxLabel } from "@/lib/invoice-totals";
 import TaxLinesEditor from "./tax_lines_editor";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { getMissingSetup } from "@/lib/profile-setup";
 
 interface Props {
     user: any,
@@ -52,8 +54,16 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     const getNextInvoiceNumber = useInvoiceStore((s) => s.getNextInvoiceNumber);
     const router = useRouter();
 
+    // Saving and downloading wait until the phone number and company details exist.
+    // The demo on the landing page has no user and is never blocked.
+    const missingSetup = demo ? [] : getMissingSetup(user?.user_metadata);
+    const setupBlocked = missingSetup.length > 0;
+    const blockedMessage = () =>
+        toast.error(`Complete your profile first: ${missingSetup.map((m) => m.label.split(":")[0].toLowerCase()).join(" and ")}`);
+
     // The store shows its own success or error message.
     const handleSaveDraft = async (id?: string) => {
+        if (setupBlocked) return blockedMessage();
         const savedId = await saveDraftInvoice(id);
 
         // A new invoice now exists: continue on its edit page, so saving again
@@ -64,6 +74,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     }
 
     const handleExport = async (format?: string) => {
+        if (setupBlocked) return blockedMessage();
         if (format === "pdf") {
             const { default: jsPDF } = await import("jspdf");
             const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
@@ -408,12 +419,29 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
     return (
         <div className="flex flex-col gap-6 p-5">
+            {setupBlocked ? (
+                <div className="flex flex-row items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+                    <Info size={16} className="mt-0.5 shrink-0 text-amber-600"></Info>
+                    <div className="flex flex-col gap-1">
+                        <p className="font-bold">Complete your profile to save or download invoices</p>
+                        <p className="text-muted-foreground">You can fill in and preview this invoice, but Save as Draft and Export stay off until you add:</p>
+                        <ul className="list-disc pl-5">
+                            {missingSetup.map((item) => (
+                                <li key={item.label}>
+                                    <Link href={item.href} className="text-[var(--primary)] hover:underline">{item.label}</Link>
+                                    <span className="text-xs text-muted-foreground"> ({item.where})</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            ) : null}
             {demo ? null : <div className="flex flex-row gap-5 items-center justify-end">
-                <Button variant="outline" onClick={() => handleSaveDraft(id)}><Save></Save>Save as Draft</Button>
+                <Button variant="outline" disabled={setupBlocked} onClick={() => handleSaveDraft(id)}><Save></Save>Save as Draft</Button>
                 <Button variant="outline" onClick={onPreview}><EyeIcon></EyeIcon>{showPreview ? "Close Preview" : "Preview PDF"}</Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant={"outline"}>Export As<ChevronDown></ChevronDown></Button>
+                        <Button variant={"outline"} disabled={setupBlocked}>Export As<ChevronDown></ChevronDown></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                         {/* <DropdownMenuLabel>Export as:</DropdownMenuLabel> */}

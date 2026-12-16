@@ -14,7 +14,13 @@ import InvoicePreview from "@/app/components/invoice_preview";
 import Settings from "@/app/components/change_settings";
 import DeleteAccountDialog from "@/app/components/delete_account_dialog";
 
-export default async function ProfilePage() {
+const TABS = ["personal", "company", "settings"];
+
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+
+    // ?tab=company opens that tab (the dashboard's "Setup Now" link uses it).
+    const { tab } = await searchParams;
+    const defaultTab = tab && TABS.includes(tab) ? tab : "personal";
 
     const supabase = await createClient();
 
@@ -25,7 +31,7 @@ export default async function ProfilePage() {
             <h1 className="text-xl font-bold">Profile</h1>
             <p className="text-muted-foreground text-xs">Change your personal and company profile settings.</p>
             <div className="bg-white border-1 rounded-lg shadow-sm mt-5 p-5">
-                <Tabs defaultValue="personal">
+                <Tabs defaultValue={defaultTab}>
                     <TabsList variant={"line"}>
                         <TabsTrigger value="personal">Personal Profile</TabsTrigger>
                         <TabsTrigger value="company">Company Profile</TabsTrigger>

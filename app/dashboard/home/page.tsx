@@ -8,6 +8,7 @@ import { Table, TableHeader } from "@/components/ui/table";
 import { createClient } from "@/lib/server";
 import { AlertCircle, AlertCircleIcon, ArrowRight, Banknote, Info } from "lucide-react";
 import Link from "next/link";
+import { getMissingSetup } from "@/lib/profile-setup";
 
 export default async function Home() {
 
@@ -25,19 +26,28 @@ export default async function Home() {
         : { data: null, error: null };
     const invoices = (invoiceRows ?? []) as unknown as DashboardInvoice[];
 
+    const missingDetails = getMissingSetup(user.data.user?.user_metadata);
+    // Open the profile tab that holds the first missing item.
+    const setupHref = missingDetails[0]?.href ?? "/dashboard/profile";
+
     return (
         <div className="p-6">
             <h1 className="text-2xl font-bold">Welcome, {user.data.user?.user_metadata.fullName}</h1>
             <div className="flex flex-col items-start justify-start">
-                {user?.data.user?.user_metadata.profileSetup === false ? (
+                {missingDetails.length > 0 ? (
                     <Item variant="outline" className="mt-3 bg-white">
                         <ItemMedia><Info size={16}></Info></ItemMedia>
                         <ItemContent>
                             <ItemTitle className="font-bold">Complete your profile setup</ItemTitle>
-                            <ItemDescription>Add your details to unlock features and start sending invoices</ItemDescription>
+                            <ItemDescription>Add these details so they&apos;re ready when you create and download invoices:</ItemDescription>
+                            <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
+                                {missingDetails.map((item) => (
+                                    <li key={item.label}>{item.label} <span className="text-xs">({item.where})</span></li>
+                                ))}
+                            </ul>
                         </ItemContent>
                         <ItemActions>
-                            <Link href={"./profile"}>
+                            <Link href={setupHref}>
                                 <Button size="sm" className="cursor-pointer">Setup Now</Button>
                             </Link>
                         </ItemActions>
