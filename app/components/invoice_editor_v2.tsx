@@ -24,6 +24,9 @@ import TaxLinesEditor from "./tax_lines_editor";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMissingSetup } from "@/lib/profile-setup";
+import { getDisplayStatus, INVOICE_STATUS } from "@/lib/invoice-status";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 
 interface Props {
     user: any,
@@ -70,6 +73,43 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
         // updates it instead of creating a second copy with another number.
         if (savedId && !id) {
             router.replace(`/dashboard/invoice/edit/${savedId}`);
+        }
+    }
+
+    const [askMarkSent, setAskMarkSent] = useState(false);
+    const [markingSent, setMarkingSent] = useState(false);
+    const updateInvoiceStatus = useInvoiceStore((s) => s.updateInvoiceStatus);
+
+    // Marks this invoice as Sent. A new invoice is saved first, since only saved
+    // invoices have a status.
+    const handleMarkSent = async () => {
+        setMarkingSent(true);
+        try {
+            let invoiceId = id;
+            if (!invoiceId) {
+                const numberInPdf = useInvoiceStore.getState().invoice.invoiceNumber;
+                const savedId = await saveDraftInvoice();
+                if (!savedId) return; // the store already showed why
+                invoiceId = savedId;
+
+                // Automatic numbering takes the next free number on save. If someone
+                // else took the previewed one meanwhile, the PDF shows the wrong number.
+                const savedNumber = useInvoiceStore.getState().invoice.invoiceNumber;
+                if (savedNumber !== numberInPdf) {
+                    toast.warning(`Saved as ${savedNumber}, but the PDF says ${numberInPdf}. Download it again before sending.`);
+                }
+            }
+
+            const ok = await updateInvoiceStatus(Number(invoiceId), INVOICE_STATUS.SENT);
+            if (!ok) return;
+
+            updateInvoice({ status: INVOICE_STATUS.SENT });
+            toast.success("Marked as Sent. It will show as overdue if it isn't paid by the due date.");
+            setAskMarkSent(false);
+
+            if (!id) router.replace(`/dashboard/invoice/edit/${invoiceId}`);
+        } finally {
+            setMarkingSent(false);
         }
     }
 
@@ -348,6 +388,12 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             }
 
             pdf.save(`${invoice.invoiceNumber}.pdf`);
+
+            // Downloading is usually when the invoice goes to the client, so offer to
+            // record that. Sent and Paid invoices are left alone. getDisplayStatus is
+            // the same rule the invoice list uses, so an empty or old status that
+            // the list shows as Draft is treated as a draft here too.
+            if (getDisplayStatus(invoice.status, null) === INVOICE_STATUS.DRAFT) setAskMarkSent(true);
             return;
         }
 
@@ -454,6 +500,25 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
                 <hr></hr>
             </div>}
+
+            <Dialog open={askMarkSent} onOpenChange={(open) => { if (!markingSent) setAskMarkSent(open); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Mark {invoice.invoiceNumber} as Sent?</DialogTitle>
+                        <DialogDescription>
+                            If you&apos;re sending this PDF to your client, mark it as Sent. Invoicer will then count it as money owed
+                            and show it as overdue if it isn&apos;t paid by {formatDate(invoice.dueDate) ?? "the due date"}.
+                            {!id ? " The invoice will be saved first." : ""}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" disabled={markingSent} onClick={() => setAskMarkSent(false)}>Keep as Draft</Button>
+                        <Button className="bg-[var(--primary)]" disabled={markingSent} onClick={handleMarkSent}>
+                            {markingSent ? <Spinner></Spinner> : "Mark as Sent"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {demo ? null : <LogoSection></LogoSection>}
 

@@ -1,29 +1,35 @@
 import { Button } from "@/components/ui/button";
-import { Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+// Closing call to action plus the page footer.
 export default function GetStartedSection() {
     return (
-        <section className="flex min-h-screen w-full flex-col items-center justify-center gap-5 bg-white px-4 pb-16 pt-24 md:pb-[100px] md:pt-[148px]">
-            {/* <div className="uppercase tracking-wide text-sm font-bold text-[var(--green)] pb-5">Get started</div> */}
-            <div className="flex w-full max-w-6xl flex-col items-center rounded-3xl bg-[var(--primary)] p-6 sm:p-10 md:p-16">
-
-            <div className="mb-[15px] text-center text-3xl font-bold text-white sm:text-4xl">Start sending invoices<br></br>today.</div>
-            <div className="text-center text-white">No credit card required. No complexity. Just clean, fast invoicing.</div>
-            <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5 md:mt-10">
-                    <Link href="/login"><Button className="bg-white text-[var(--primary)] px-6 py-3 text-sm font-bold hover:bg-white/90">Create Invoice Now<Zap></Zap></Button></Link>
-                    <Link href="#features"><Button variant={"default"} className="border border-input px-6 py-3 text-white text-sm font-bold">View Features</Button></Link>
+        <>
+            <section className="bg-[var(--ink)] px-6 py-24 text-white md:py-28">
+                <div className="mx-auto flex max-w-6xl flex-col gap-10 md:flex-row md:items-end md:justify-between">
+                    <div className="max-w-2xl">
+                        <h2 className="text-3xl font-bold tracking-[-0.02em] md:text-5xl">Stop keeping invoices in a spreadsheet.</h2>
+                        <p className="mt-5 text-lg text-white/65">Free to start. Your first invoice takes a few minutes, and every one after that is quicker.</p>
+                    </div>
+                    <Link href="/register" className="shrink-0">
+                        <Button className="h-12 bg-white px-6 text-[15px] font-semibold text-[var(--ink)] hover:bg-white/90">
+                            Start free <ArrowRight />
+                        </Button>
+                    </Link>
                 </div>
-            <div className="flex flex-wrap justify-center gap-x-3 gap-y-2 pt-8 text-center text-sm text-white sm:gap-5 md:pt-10">
-                    <p>Instant PDF Export</p>
-                    <p>&bull;</p>
-                    <p>Clean JSON Output</p>
-                    <p>&bull;</p>
-                    <p>No Credit Card Setup</p>
+            </section>
 
-
+            <footer className="bg-[var(--ink)] px-6 pb-10 text-sm text-white/45">
+                <div className="mx-auto flex max-w-6xl flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+                    <p>© {new Date().getFullYear()} Invoicer</p>
+                    <div className="flex gap-6">
+                        <Link href="#faq" className="hover:text-white">FAQ</Link>
+                        <Link href="/login" className="hover:text-white">Log in</Link>
+                        <Link href="/register" className="hover:text-white">Sign up</Link>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </footer>
+        </>
     );
 }

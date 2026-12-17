@@ -37,7 +37,7 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
                             <img src={invoice.logoUrl} alt="logo" className="h-10 w-auto object-contain mb-4" />
                         )}
                         <div className="text-xl font-semibold tracking-tight leading-none text-[#111]">
-                            {invoice.companyName || "PT Bank Central Asia"}
+                            {invoice.companyName || "Your Company"}
                         </div>
                         <div className="text-[11px] text-[#999] mt-2 whitespace-pre-wrap leading-relaxed">
                             {invoice.companyAddress}

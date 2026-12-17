@@ -16,9 +16,12 @@ export async function deleteAccount(): Promise<Result> {
         return { ok: false, error: "You are not signed in." };
     }
 
-    const admin = createAdminClient();
-
     try {
+        // Inside the try: it throws when SUPABASE_SECRET_KEY is not set (e.g. missing
+        // from the hosting environment), and an uncaught throw in a server action
+        // replaces the whole page with "Application error".
+        const admin = createAdminClient();
+
         // Company logo in storage (tables don't clean this up on their own).
         const { data: company } = await admin
             .from("company_profile")
@@ -40,9 +43,11 @@ export async function deleteAccount(): Promise<Result> {
         // Finally the auth user itself.
         const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
         if (deleteError) throw deleteError;
-    } catch (err: any) {
+    } catch (err) {
+        // Full details go to the server logs; the user gets a plain message, since
+        // errors here can name server settings.
         console.error("deleteAccount failed", err);
-        return { ok: false, error: err.message ?? "Failed to delete account." };
+        return { ok: false, error: "We couldn't delete your account right now. Please try again later or contact support." };
     }
 
     // Clear the session cookies. The user no longer exists, so ignore errors.

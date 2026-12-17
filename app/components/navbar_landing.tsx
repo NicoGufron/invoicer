@@ -1,31 +1,31 @@
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
+const LINKS = [
+    { href: "#how", label: "How it works" },
+    { href: "#features", label: "Features" },
+    { href: "#demo", label: "Try it" },
+    { href: "#faq", label: "FAQ" },
+];
+
 export default function NavbarLanding() {
     return (
-        <nav className="fixed z-100 top-0 left-0 right-0 border-b bg-white">
-            <div className="container mx-auto px-4">
-                <div className="flex h-14 items-center justify-between md:h-16">
-                    <div className="flex-shrink-0">
-                        <p className="font-bold text-lg text-[var(--primary)]">Invoicer</p>
-                    </div>
+        <nav className="fixed inset-x-0 top-0 z-100 border-b border-[var(--rule)] bg-[var(--paper)]/90 backdrop-blur">
+            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+                <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-[var(--ink)]">
+                    <span aria-hidden className="grid size-6 place-items-center rounded-[5px] bg-[var(--primary)] text-[11px] text-white">In</span>
+                    Invoicer
+                </Link>
 
-                    <div className="hidden md:flex items-center space-x-8 font-bold">
-                        <Link href="#features" className="text-sm transition-colors hover:text-[var(--primary)]">Features</Link>
-                        <Link href="#demo" className="text-sm transition-colors hover:text-[var(--primary)]">Interactive Generator</Link>
-                        {/* <Link href="#how" className="text-sm transition-colors hover:text-[var(--primary)]">Plans</Link> */}
-                        <Link href="#faq" className="text-sm transition-colors hover:text-[var(--primary)]">FAQ</Link>
-
-                    </div>
-                    <div className="md:flex items-center space-x-8">
-                        <Link href="/login"><Button size="sm" className="text-sm font-bold md:h-10 md:px-4">Start Free</Button></Link>
-
-                    </div>
+                <div className="hidden items-center gap-7 text-sm text-[var(--ink)]/70 md:flex">
+                    {LINKS.map((link) => (
+                        <Link key={link.href} href={link.href} className="transition-colors hover:text-[var(--ink)]">{link.label}</Link>
+                    ))}
                 </div>
-                <div className="flex items-center justify-center gap-6 border-t py-2 text-xs font-bold md:hidden">
-                    <Link href="#features" className="transition-colors hover:text-[var(--primary)]">Features</Link>
-                    <Link href="#demo" className="transition-colors hover:text-[var(--primary)]">Generator</Link>
-                    <Link href="#faq" className="transition-colors hover:text-[var(--primary)]">FAQ</Link>
+
+                <div className="flex items-center gap-2">
+                    <Link href="/login" className="px-3 text-sm font-medium text-[var(--ink)]/80 hover:text-[var(--ink)]">Log in</Link>
+                    <Link href="/register"><Button size="sm" className="bg-[var(--ink)] font-semibold hover:bg-[var(--ink)]/85">Start free</Button></Link>
                 </div>
             </div>
         </nav>

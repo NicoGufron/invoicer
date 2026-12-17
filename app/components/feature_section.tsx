@@ -1,59 +1,51 @@
-import { Eye } from "lucide-react";
-import FeatureCard from "./feature-card";
+// What the editor handles, as a plain list. Only things the app actually does.
+const DETAILS = [
+    {
+        title: "PPN and PPh 23 in one click",
+        body: "Add as many taxes as an invoice needs, added to the total or withheld from it, plus VAT, GST or any rate you type. Set your usual taxes once as defaults.",
+    },
+    {
+        title: "Rupiah, dollars, or anything else",
+        body: "Choose the currency per invoice. Your dashboard keeps each currency separate, so totals are never mixed.",
+    },
+    {
+        title: "Numbering you don't have to think about",
+        body: "INV/2026/001 or your own format, counted per year. A number is never handed out twice.",
+    },
+    {
+        title: "Clients saved once",
+        body: "Keep each client's email, phone number and address. Pick them on a new invoice and their details fill in.",
+    },
+    {
+        title: "Discounts per line",
+        body: "A percentage or a fixed amount on any line item, shown clearly on the invoice so the client sees what they're saving.",
+    },
+    {
+        title: "Your logo, a clean A4 PDF",
+        body: "Your company details and logo on every invoice, exported as a PDF ready to send, or as JSON for your own records.",
+    },
+];
 
 export default function FeatureSection() {
-
-    const features = [
-        {
-            title: "Live Preview",
-            subtitle: "See your invoice update in real time as you type. No save-and-refresh loops — what you see is what you send.",
-            icon: <Eye></Eye>,
-            dark: true,
-        },
-        {
-            title: "PDF & JSON export",
-            subtitle: "Export any invoice as a polished PDF for clients, or as JSON for integrations, archives, and your own tooling.",
-            icon: "📄",
-            dark: false,
-        },
-        {
-            title: "Send by email (in progress)",
-            subtitle: "Deliver invoices directly from Invoicer. No copy-paste, no third-party email setup — just one click to send.",
-            icon: "✉️",
-            dark: true,
-        },
-        {
-            title: "Partner management",
-            subtitle: "Save client details once, reuse them forever. Invoicer auto-fills partner info on every new invoice you create.",
-            icon: "🤝",
-            dark: false,
-        },
-        {
-            title: "Discount & taxes",
-            subtitle: "Percentage or fixed discounts per line item, plus taxes such as PPN, PPh 23 or VAT. Transparently calculated, clearly shown.",
-            icon: "💸",
-            dark: true,
-        },
-        {
-            title: "Multi-currency",
-            subtitle: "Invoice in USD, IDR, EUR, or any currency your client expects. Switch per invoice without losing your data.",
-            icon: "🌍",
-            dark: false,
-        },
-    ]
-
     return (
-        <section className="m-auto scroll-mt-28 bg-[#F2EFFF] px-4 pb-16 pt-28 sm:px-6 md:px-[5%] md:pb-[100px] md:pt-[148px]" id="features">
-            <div className="uppercase tracking-wide text-sm font-bold text-[var(--primary)] pb-5">Bespoke Financial Tooling</div>
-            <div className="text-3xl font-bold">Everything you need, <br></br>nothing you don&apos;t.</div>
-            <div className="text-md max-w-[500px] pt-5">Invoicer strips invoice management down to its essentials — fast creation, clean exports, and partner memory that saves you time.</div>
+        <section id="features" className="scroll-mt-20 border-t border-[var(--rule)] px-6 py-24 md:py-32">
+            <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
+                <div>
+                    <h2 className="text-3xl font-bold tracking-[-0.02em] text-[var(--ink)] md:text-4xl">The details, handled.</h2>
+                    <p className="mt-4 text-lg text-[var(--ink)]/70">
+                        Built around how invoices work for Indonesian freelancers and studios, and just as usable for clients abroad.
+                    </p>
+                </div>
 
-            <div className="m-auto grid grid-cols-1 gap-5 pt-8 sm:grid-cols-2 md:pt-10 xl:grid-cols-3">
-                {features.map((e, index) => (
-                    <FeatureCard key={index} title={e.title} subtitle={e.subtitle} icon={e.icon} dark={e.dark}></FeatureCard>
-
-                ))}
+                <dl className="grid gap-x-12 sm:grid-cols-2">
+                    {DETAILS.map((item) => (
+                        <div key={item.title} className="border-t border-[var(--rule)] py-6">
+                            <dt className="font-bold text-[var(--ink)]">{item.title}</dt>
+                            <dd className="mt-2 text-[15px] leading-relaxed text-[var(--ink)]/65">{item.body}</dd>
+                        </div>
+                    ))}
+                </dl>
             </div>
         </section>
-    )
+    );
 }

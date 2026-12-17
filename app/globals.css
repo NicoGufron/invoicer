@@ -64,6 +64,10 @@
   --green-tint: #E6F5F0;
   --surface: #F7F8F6;
   --white: #ffffff;
+  /* Landing page: warm paper, near-black ink, hairline rules. */
+  --paper: #F6F5F1;
+  --ink: #1C1B22;
+  --rule: #E3E0D6;
   --secondary: #059669;
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);

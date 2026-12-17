@@ -1,58 +1,54 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
+const QUESTIONS = [
+    {
+        value: "free",
+        question: "Is it really free?",
+        answer: "Yes. Unlimited invoices, PDF and JSON export, client management and the dashboard, with no credit card needed to sign up.",
+    },
+    {
+        value: "email",
+        question: "Does Invoicer email invoices to my clients?",
+        answer: "Not yet. Download the PDF and send it however you normally do (email, WhatsApp, a client portal), then mark the invoice as Sent. Invoicer tracks it from there and tells you when it's overdue.",
+    },
+    {
+        value: "taxes",
+        question: "Which taxes can I add?",
+        answer: "PPN and PPh 23 are one click away, and you can add any other rate such as VAT, GST or sales tax. Each tax is either added to the total or withheld from it, and an invoice can have as many as it needs.",
+    },
+    {
+        value: "efaktur",
+        question: "Does it issue e-Faktur?",
+        answer: "No. Invoicer shows the tax amounts on your invoice, but it isn't an official tax invoice. PKP-registered businesses still create the e-Faktur in Coretax.",
+    },
+    {
+        value: "overdue",
+        question: "How does Invoicer know an invoice is overdue?",
+        answer: "Once you mark an invoice as Sent, Invoicer compares its due date with today. From the day after the due date it shows as Overdue, with how many days late, until you mark it Paid.",
+    },
+    {
+        value: "signin",
+        question: "How do I sign up?",
+        answer: "With your Google or GitHub account, or with an email and password. Add your phone number and company details, and you're ready to save and download invoices.",
+    },
+];
+
 export default function FaqSection() {
-
-    const burningQuestionsAndAnswers = [
-        {
-            value: "whatisinvoicer",
-            question: "What is Invoicer?",
-            answer: "Invoicer is a free software for helping small teams to be able to create invoices."
-        },
-        {
-            value: "products",
-            question: "What are the products of Invoicer?",
-            answer: "Invoicer only have a reguler invoicing, although several products are being developed."
-        },
-        {
-            value: "customtax",
-            question: "Can I add taxes and discounts?",
-            answer: "Yes. Give each line item a percentage or fixed discount, then add as many taxes as the invoice needs: PPN and PPh 23 are one click away, and you can add any other rate such as VAT, GST or sales tax. Taxes can be added to the total or withheld from it, and you can set default taxes for every new invoice. Invoicer shows tax amounts on your invoice but does not issue an official e-Faktur: PKP-registered businesses still create that in Coretax."
-        },
-        {
-            value: "freeinvoicer",
-            question: "Is Invoicer really free to start?",
-            answer: "Yes, generate up to unlimited invoices at zero cost with full PDF and JSON export features. No credit card is required when signing up."
-        },
-        {
-            value: "multiplepartner",
-            question: "Can I store multiple partner and client contacts?",
-            answer: "Yes, partner management allows you to store client addresses, client phone numbers, and tax IDs."
-        },
-        {
-            value: "startinvoicer",
-            question: "How do I start using Invoicer?",
-            answer: "Simple, you have to create a new free account, setup your profile, and use the features that are available that suited to your needs."
-        },
-    ]
-
     return (
-        <section id="faq" className="m-auto scroll-mt-28 bg-[#F2EFFF] px-4 pb-16 pt-28 sm:px-6 md:px-[5%] md:pb-[100px] md:pt-[148px]">
-            <div className="uppercase tracking-wide text-sm font-bold text-[var(--primary)] pb-5 text-center">Got questions?</div>
-            <div className="text-3xl text-center font-bold">Frequently Asked Questions</div>
-            <div className="mt-10">
-                <Accordion type={"single"} collapsible className="max-w-[1200px] m-auto">
-                    {
-                        burningQuestionsAndAnswers.map((item, index) => {
-                            return (
-                                <AccordionItem className="my-2.5 rounded-xl bg-white" key={index} value={item.value}>
-                                                <AccordionTrigger className="my-2.5 px-4 text-left text-base font-bold sm:px-5 sm:text-lg">{item.question}</AccordionTrigger>
-                                                <AccordionContent className="px-4 text-sm sm:px-5 sm:text-base">
-                                        {item.answer}
-                                    </AccordionContent>
-                                </AccordionItem>
-                            )
-                        })
-                    }
+        <section id="faq" className="scroll-mt-20 border-t border-[var(--rule)] px-6 py-24 md:py-32">
+            <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_2fr] lg:gap-20">
+                <h2 className="text-3xl font-bold tracking-[-0.02em] text-[var(--ink)] md:text-4xl">Questions</h2>
+                <Accordion type="single" collapsible className="border-t border-[var(--rule)]">
+                    {QUESTIONS.map((item) => (
+                        <AccordionItem key={item.value} value={item.value} className="border-b border-[var(--rule)]">
+                            <AccordionTrigger className="py-5 text-left text-base font-semibold text-[var(--ink)] hover:no-underline">
+                                {item.question}
+                            </AccordionTrigger>
+                            <AccordionContent className="pb-5 text-[15px] leading-relaxed text-[var(--ink)]/65">
+                                {item.answer}
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))}
                 </Accordion>
             </div>
         </section>
