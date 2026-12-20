@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import OAuthButtons from "../components/oauth_buttons";
+import AuthShowcase from "../components/auth_showcase";
 
 export default function LoginPage() {
 
@@ -40,7 +41,7 @@ export default function LoginPage() {
                 <div className="flex flex-col items-center justify-center">
                     <div className="md:hidden w-full rounded-xl bg-[var(--primary)] px-6 py-5 mb-4">
                         <p className="text-xl uppercase font-bold text-white tracking-widest">Kuita</p>
-                        <p className="text-sm text-white">Design. Build. Repeat.</p>
+                        <p className="text-sm text-white/80">Get paid for the work you already did.</p>
                     </div>
                     <div className="p-5 flex flex-col w-full max-w-md md:w-3/4 lg:w-1/2 justify-center gap-5 rounded-xl">
                         <p className="text-3xl font-bold text-center text-[var(--primary)]">Login</p>
@@ -73,10 +74,8 @@ export default function LoginPage() {
                         <p className="text-sm text-center">Don&apos;t have any account? <Link href="/register" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Click here</Link></p>
                     </div>
                 </div>
-                <div className="hidden md:flex bg-[var(--primary)] h-full rounded-xl py-10 px-15 flex-col">
-                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Kuita</p>
-                    <p className="text-white">Design. Build. Repeat.</p>
-                </div>
+                <AuthShowcase />
+
             </div>
         </div>
 

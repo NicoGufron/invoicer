@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "../stores/auth.store";
 import Link from "next/link";
 import OAuthButtons from "../components/oauth_buttons";
+import RegisterShowcase from "../components/register_showcase";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -61,15 +62,20 @@ export default function RegisterPage() {
     }, [])
 
     return (
-        <div className="h-screen p-2">
-            <div className="grid grid-cols-2 h-full">
-                <div className="p-10 flex items-center justify-center">
-                    <div className="p-5 flex flex-col w-1/2 justify-center gap-5">
+        <div className="min-h-dvh p-2">
+            {/* One column on phones; form and panel side by side from md up. The page can grow taller than the screen, since the form is long. */}
+            <div className="grid grid-cols-1 md:grid-cols-2 min-h-[calc(100dvh-1rem)]">
+                <div className="flex flex-col items-center justify-center md:p-6 lg:p-10">
+                    <div className="md:hidden w-full rounded-xl bg-[var(--primary)] px-6 py-5 mb-4">
+                        <p className="text-xl uppercase font-bold text-white tracking-widest">Kuita</p>
+                        <p className="text-sm text-white/80">Let&apos;s make your first invoice.</p>
+                    </div>
+                    <div className="p-5 flex flex-col w-full max-w-md md:w-full lg:w-3/4 xl:w-2/3 justify-center gap-5">
                         <p className="text-3xl text-[var(--primary)] font-bold pb-5 text-center">Register Account</p>
                         <OAuthButtons></OAuthButtons>
                         <Field>
                             <FieldLabel>Email</FieldLabel>
-                            <Input placeholder="Your email" defaultValue={email} onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
+                            <Input type="email" autoComplete="email" placeholder="Your email" defaultValue={email} onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
                         </Field>
                         <Field>
                             <FieldLabel>Password</FieldLabel>
@@ -124,10 +130,7 @@ export default function RegisterPage() {
                         <p className="text-sm text-center">Already have an account? <Link href="/login" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Sign In</Link></p>
                     </div>
                 </div>
-                <div className="bg-[var(--primary)] h-full rounded-xl py-10 px-15 flex flex-col">
-                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Kuita</p>
-                    <p className="text-white">Design. Build. Repeat.</p>
-                </div>
+                <RegisterShowcase />
             </div>
         </div>
     );
