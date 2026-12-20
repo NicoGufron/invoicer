@@ -13,8 +13,8 @@ export default function NavbarLanding() {
         <nav className="fixed inset-x-0 top-0 z-100 border-b border-[var(--rule)] bg-[var(--paper)]/90 backdrop-blur">
             <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
                 <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-[var(--ink)]">
-                    <span aria-hidden className="grid size-6 place-items-center rounded-[5px] bg-[var(--primary)] text-[11px] text-white">In</span>
-                    Invoicer
+                    <span aria-hidden className="grid size-6 place-items-center rounded-[5px] bg-[var(--primary)] text-[11px] text-white">Ku</span>
+                    Kuita
                 </Link>
 
                 <div className="hidden items-center gap-7 text-sm text-[var(--ink)]/70 md:flex">

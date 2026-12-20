@@ -10,7 +10,7 @@ const STAGES: { status: LandingStatus; title: string; body: string }[] = [
     {
         status: "sent",
         title: "Send it",
-        body: "Download the PDF, send it the way you usually do, and mark it Sent. From then on Invoicer counts it as money you're owed.",
+        body: "Download the PDF, send it the way you usually do, and mark it Sent. From then on Kuita counts it as money you're owed.",
     },
     {
         status: "overdue",
@@ -31,7 +31,7 @@ export default function HowToSection() {
                 <div className="max-w-2xl">
                     <h2 className="text-3xl font-bold tracking-[-0.02em] text-[var(--ink)] md:text-4xl">One invoice, from draft to paid.</h2>
                     <p className="mt-4 text-lg text-[var(--ink)]/70">
-                        Most invoicing tools stop once the PDF is made. Invoicer keeps going until the invoice is paid.
+                        Most invoicing tools stop once the PDF is made. Kuita keeps going until the invoice is paid.
                     </p>
                 </div>
 

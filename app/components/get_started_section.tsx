@@ -22,7 +22,12 @@ export default function GetStartedSection() {
 
             <footer className="bg-[var(--ink)] px-6 pb-10 text-sm text-white/45">
                 <div className="mx-auto flex max-w-6xl flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
-                    <p>© {new Date().getFullYear()} Invoicer</p>
+                    <p>
+                        © {new Date().getFullYear()} Kuita · Made by{" "}
+                        <a href="https://github.com/NicoGufron" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-white">
+                            Nico Gufron
+                        </a>
+                    </p>
                     <div className="flex gap-6">
                         <Link href="#faq" className="hover:text-white">FAQ</Link>
                         <Link href="/login" className="hover:text-white">Log in</Link>

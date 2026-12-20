@@ -39,7 +39,7 @@ export default function LoginPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 min-h-[calc(100dvh-1rem)] md:h-full">
                 <div className="flex flex-col items-center justify-center">
                     <div className="md:hidden w-full rounded-xl bg-[var(--primary)] px-6 py-5 mb-4">
-                        <p className="text-xl uppercase font-bold text-white tracking-widest">Invoicer</p>
+                        <p className="text-xl uppercase font-bold text-white tracking-widest">Kuita</p>
                         <p className="text-sm text-white">Design. Build. Repeat.</p>
                     </div>
                     <div className="p-5 flex flex-col w-full max-w-md md:w-3/4 lg:w-1/2 justify-center gap-5 rounded-xl">
@@ -74,7 +74,7 @@ export default function LoginPage() {
                     </div>
                 </div>
                 <div className="hidden md:flex bg-[var(--primary)] h-full rounded-xl py-10 px-15 flex-col">
-                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Invoicer</p>
+                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Kuita</p>
                     <p className="text-white">Design. Build. Repeat.</p>
                 </div>
             </div>

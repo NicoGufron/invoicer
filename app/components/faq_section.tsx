@@ -8,8 +8,8 @@ const QUESTIONS = [
     },
     {
         value: "email",
-        question: "Does Invoicer email invoices to my clients?",
-        answer: "Not yet. Download the PDF and send it however you normally do (email, WhatsApp, a client portal), then mark the invoice as Sent. Invoicer tracks it from there and tells you when it's overdue.",
+        question: "Does Kuita email invoices to my clients?",
+        answer: "Not yet. Download the PDF and send it however you normally do (email, WhatsApp, a client portal), then mark the invoice as Sent. Kuita tracks it from there and tells you when it's overdue.",
     },
     {
         value: "taxes",
@@ -19,12 +19,12 @@ const QUESTIONS = [
     {
         value: "efaktur",
         question: "Does it issue e-Faktur?",
-        answer: "No. Invoicer shows the tax amounts on your invoice, but it isn't an official tax invoice. PKP-registered businesses still create the e-Faktur in Coretax.",
+        answer: "No. Kuita shows the tax amounts on your invoice, but it isn't an official tax invoice. PKP-registered businesses still create the e-Faktur in Coretax.",
     },
     {
         value: "overdue",
-        question: "How does Invoicer know an invoice is overdue?",
-        answer: "Once you mark an invoice as Sent, Invoicer compares its due date with today. From the day after the due date it shows as Overdue, with how many days late, until you mark it Paid.",
+        question: "How does Kuita know an invoice is overdue?",
+        answer: "Once you mark an invoice as Sent, Kuita compares its due date with today. From the day after the due date it shows as Overdue, with how many days late, until you mark it Paid.",
     },
     {
         value: "signin",

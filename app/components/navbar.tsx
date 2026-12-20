@@ -29,7 +29,7 @@ export default function Navbar() {
             <div className="container mx-auto px-4">
                 <div className="flex items-center justify-between h-16">
                     <div className="flex-shrink-0">
-                        <p className="text-2xl font-bold text-indigo-500">Invoicer</p>
+                        <p className="text-2xl font-bold text-indigo-500">Kuita</p>
                     </div>
 
                     <div className="hidden md:flex items-center space-x-8">

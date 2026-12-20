@@ -125,7 +125,7 @@ export default function RegisterPage() {
                     </div>
                 </div>
                 <div className="bg-[var(--primary)] h-full rounded-xl py-10 px-15 flex flex-col">
-                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Invoicer</p>
+                    <p className="text-2xl uppercase font-bold text-white tracking-widest">Kuita</p>
                     <p className="text-white">Design. Build. Repeat.</p>
                 </div>
             </div>

@@ -43,7 +43,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                                 <ItemMedia><Info size={16}></Info></ItemMedia>
                                 <ItemContent>
                                     <ItemTitle className="font-bold">Personal Profile Information</ItemTitle>
-                                    <ItemDescription className="text-black">Login Invoicer using <b>Email</b> and <b>Password</b></ItemDescription>
+                                    <ItemDescription className="text-black">Login Kuita using <b>Email</b> and <b>Password</b></ItemDescription>
                                 </ItemContent>
                             </Item>
                             <Field>

@@ -22,7 +22,7 @@ const jakartaSans = Plus_Jakarta_Sans({
 
 
 export const metadata: Metadata = {
-  title: "Invoicer",
+  title: "Kuita",
   description: "",
 };
 

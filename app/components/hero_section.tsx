@@ -22,7 +22,7 @@ export default function HeroSection() {
                         Get paid for the work you already&nbsp;did.
                     </h1>
                     <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--ink)]/70">
-                        You did the work. Invoicer makes the invoice, with PPN and PPh&nbsp;23 worked out for you,
+                        You did the work. Kuita makes the invoice, with PPN and PPh&nbsp;23 worked out for you,
                         keeps track of it, and tells you when it&apos;s late.
                     </p>
                     <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">

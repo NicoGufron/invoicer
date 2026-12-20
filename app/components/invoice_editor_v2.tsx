@@ -506,7 +506,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                     <DialogHeader>
                         <DialogTitle>Mark {invoice.invoiceNumber} as Sent?</DialogTitle>
                         <DialogDescription>
-                            If you&apos;re sending this PDF to your client, mark it as Sent. Invoicer will then count it as money owed
+                            If you&apos;re sending this PDF to your client, mark it as Sent. Kuita will then count it as money owed
                             and show it as overdue if it isn&apos;t paid by {formatDate(invoice.dueDate) ?? "the due date"}.
                             {!id ? " The invoice will be saved first." : ""}
                         </DialogDescription>

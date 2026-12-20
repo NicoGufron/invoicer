@@ -1,11 +1,11 @@
-# Invoicer
+# Kuita
 
 A web app for freelancers and small businesses to create, manage and export professional invoices.
 
 **Live demo:** [invoicer-eta-rust.vercel.app](https://invoicer-eta-rust.vercel.app)
 
 <!-- Add a screenshot: save it as public/screenshot.png and uncomment the line below -->
-<!-- ![Invoicer dashboard](public/screenshot.png) -->
+<!-- ![Kuita dashboard](public/screenshot.png) -->
 
 ## Features
 

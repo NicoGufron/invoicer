@@ -9,7 +9,7 @@ import DemoInvoiceSection from "./components/demo_invoice_section";
 // import PainSection from "./components/pain_section";
 
 export const metadata: Metadata = {
-  title: "Invoicer: get paid for the work you already did",
+  title: "Kuita: get paid for the work you already did",
   description: "Free invoicing for freelancers and small studios. PDF invoices with PPN and PPh 23, tracked from draft to paid.",
 };
 
