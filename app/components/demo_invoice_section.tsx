@@ -9,11 +9,11 @@ export default function DemoInvoiceSection() {
     const [showPreview, setShowPreview] = useState(false);
 
     return (
-        <section id="demo" className="scroll-mt-20 border-t border-[var(--rule)] bg-[#EFEDE6] px-6 py-24 md:py-32">
-            <div className="mx-auto max-w-6xl">
-                <div className="max-w-2xl">
-                    <h2 className="text-3xl font-bold tracking-[-0.02em] text-[var(--ink)] md:text-4xl">Try it here. No account needed.</h2>
-                    <p className="mt-4 text-lg text-[var(--ink)]/70">
+        <section id="demo" className="scroll-mt-20 border-t border-[var(--rule)] bg-[#EFEDE6] px-3 py-16 md:px-4 md:py-20">
+            <div className="mx-auto max-w-[100rem]">
+                <div className="mx-auto max-w-[73rem] px-3 md:px-2">
+                    <h2 className="max-w-2xl text-3xl font-bold tracking-[-0.02em] text-[var(--ink)] md:text-4xl">Try it here. No account needed.</h2>
+                    <p className="mt-4 max-w-2xl text-lg text-[var(--ink)]/70">
                         This is the real editor. Change a price, add a tax, switch the currency, and the invoice beside it updates.
                     </p>
                 </div>
@@ -26,7 +26,7 @@ export default function DemoInvoiceSection() {
                 >
                     {showPreview ? "Edit invoice" : "Preview invoice"}
                 </Button>
-                <div className="mt-10 grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+                <div className="mt-10 grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
                     <div className={`rounded-xl border border-[var(--rule)] bg-white ${showPreview ? "hidden md:block" : ""}`}>
                         <InvoiceEditorV2 user={undefined} demo showPreview={showPreview} onPreview={() => setShowPreview(prev => !prev)}></InvoiceEditorV2>
                     </div>

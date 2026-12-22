@@ -27,7 +27,7 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
     return (
         <div className="flex flex-col gap-2">
             {taxes.length > 0 && (
-                <div className="grid grid-cols-[1fr_7rem_9rem_2.5rem] gap-2 px-1 text-xs font-medium text-muted-foreground">
+                <div className="grid grid-cols-[minmax(0,1fr)_5rem_9rem_2.5rem] gap-2 px-1 text-xs font-medium text-muted-foreground">
                     <span>Name</span>
                     <span>Rate (%)</span>
                     <span className="flex flex-row items-center gap-2.5">Effect
@@ -56,7 +56,7 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
             )}
 
             {taxes.map((tax) => (
-                <div key={tax.id} className="grid grid-cols-[1fr_7rem_9rem_2.5rem] gap-2 items-center">
+                <div key={tax.id} className="grid grid-cols-[minmax(0,1fr)_5rem_9rem_2.5rem] gap-2 items-center">
                     <Input
                         value={tax.name}
                         placeholder="Tax name"

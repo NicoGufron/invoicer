@@ -23,10 +23,7 @@ export default function NavbarLanding() {
                     ))}
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <Link href="/login" className="px-3 text-sm font-medium text-[var(--ink)]/80 hover:text-[var(--ink)]">Log in</Link>
-                    <Link href="/register"><Button size="sm" className="bg-[var(--ink)] font-semibold hover:bg-[var(--ink)]/85">Start free</Button></Link>
-                </div>
+                <Link href="/register"><Button size="sm" className="bg-[var(--primary)] font-semibold">Start free</Button></Link>
             </div>
         </nav>
     );

@@ -20,6 +20,7 @@ import { useCompanyStore } from "../stores/company.store";
 import { registerFonts } from "@/lib/helper";
 import { LOGO_ACCEPT, validateLogoFile } from "@/lib/logo";
 import { calcInvoiceTotals, calcLineAmount, taxLabel } from "@/lib/invoice-totals";
+import { createDemoContent } from "@/lib/demo-invoice";
 import TaxLinesEditor from "./tax_lines_editor";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -414,6 +415,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
     useEffect(() => {
         if (!id) resetInvoice();
+        if (demo) updateInvoice(createDemoContent());
     }, [])
 
     useEffect(() => {
@@ -431,8 +433,8 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     useEffect(() => {
 
         // Company defaults only fill in new invoices. When editing, the invoice keeps
-        // the details and notes it was saved with.
-        if (!userCompany || id) return;
+        // the details and notes it was saved with. The demo keeps its sample content.
+        if (!userCompany || id || demo) return;
 
         updateInvoice({
             companyName: userCompany.companyName,
@@ -526,7 +528,12 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             <MetaSection demo={demo}></MetaSection>
             <hr></hr>
             <div className="grid md:grid-cols-2 grid-cols-1 space-x-15">
-                <SenderSection company={userCompany}></SenderSection>
+                {/* The demo has no saved company, so it shows the invoice's sample one, same as the preview. */}
+                <SenderSection company={demo
+                    ? { companyName, companyEmail, companyAddress, companyPhoneNumber: companyNumber }
+                    : userCompany}
+                    hideEmptyPhone={demo}
+                ></SenderSection>
                 {/* {demo ? <DemoClientSection /> : <ClientSection></ClientSection>} */}
             </div>
             <hr></hr>
@@ -611,7 +618,7 @@ function LogoSection() {
     )
 }
 
-function SenderSection({ company }: { company: any }) {
+function SenderSection({ company, hideEmptyPhone = false }: { company: any, hideEmptyPhone?: boolean }) {
 
     return (
         <div>
@@ -625,7 +632,7 @@ function SenderSection({ company }: { company: any }) {
                         <p className="text-[var(--primary)] font-bold text-lg">{company?.companyName}</p>
                         <span className="text-sm flex flex-col pt-5">
                             <p>Email: {company?.companyEmail}</p>
-                            <p>Tel: {company?.companyPhoneNumber}</p>
+                            {hideEmptyPhone && !company?.companyPhoneNumber ? null : <p>Tel: {company?.companyPhoneNumber}</p>}
                             <p>Address: {company?.companyAddress}</p>
                         </span>
                     </Field>
@@ -1033,11 +1040,11 @@ function LineItemsSections() {
             <Table className="[&_th]:bg-[var(--primary)] [&_th]:text-white mt-5">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-[180px]">Name</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead className="text-center w-24">Qty</TableHead>
-                        <TableHead className="text-right w-48">Discount</TableHead>
-                        <TableHead className="text-right w-48">Rate</TableHead>
+                        <TableHead className="min-w-30">Name</TableHead>
+                        <TableHead className="min-w-28">Description</TableHead>
+                        <TableHead className="text-center w-16 min-w-16">Qty</TableHead>
+                        <TableHead className="text-right w-36 min-w-36">Discount</TableHead>
+                        <TableHead className="text-right w-48 min-w-48">Rate</TableHead>
                         <TableHead className="w-10" />
                     </TableRow>
                 </TableHeader>
@@ -1103,12 +1110,13 @@ function TaxSection() {
     const totals = calcInvoiceTotals(items, taxes);
 
     return (
-        <div>
+        // Laid out by the editor's own width, not the screen's: beside a preview it can be narrow on a wide screen.
+        <div className="@container">
             <p className="text-xl font-bold text-[var(--primary)] mb-5">Taxes</p>
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_16rem] gap-6">
+            <div className="grid grid-cols-1 @2xl:grid-cols-[minmax(0,1fr)_16rem] gap-6">
                 <TaxLinesEditor taxes={taxes} onAdd={addTax} onUpdate={updateTax} onRemove={removeTax} />
 
-                <div className="text-sm flex flex-col gap-1.5 lg:border-l lg:pl-6">
+                <div className="text-sm flex flex-col gap-1.5 @2xl:border-l @2xl:pl-6">
                     <div className="flex justify-between text-muted-foreground">
                         <span>Subtotal</span>
                         <span>{fmt(totals.subtotal, currency)}</span>

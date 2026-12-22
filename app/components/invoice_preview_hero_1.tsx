@@ -28,7 +28,7 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
             {/* Minimal top rule — single pixel, neutral */}
             <div className="h-2 w-full bg-[var(--primary)] flex-shrink-0" />
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 xl:px-14 xl:py-12">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 xl:px-6 xl:py-10 2xl:px-10">
 
                 {/* Header: company left, invoice number right */}
                 <div className="flex justify-between items-start mb-14">
@@ -88,8 +88,8 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
                 </div>
 
                 {/* Line items table */}
-                <div className="mb-8 overflow-x-auto">
-                <table className="w-full min-w-[34rem] text-sm">
+                <div className="mb-8 shrink-0 overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-sm xl:min-w-0">
                     <thead>
                         <tr className="border-b border-[#e8e8e8]">
                             {["Name", "Description", "Qty", "Discount", "Rate", "Amount"].map((h, i) => (
@@ -124,8 +124,8 @@ const InvoicePreviewHero1 = forwardRef<HTMLDivElement>((_, ref) => {
                                                 : fmt(item.discount, currency)
                                             : <span className="text-[#ddd]">—</span>}
                                     </td>
-                                    <td className="py-3 text-right text-xs text-[#777]">{fmt(item.rate, currency)}</td>
-                                    <td className="py-3 text-right text-xs font-medium text-[#111]">
+                                    <td className="whitespace-nowrap py-3 pl-3 text-right text-xs text-[#777]">{fmt(item.rate, currency)}</td>
+                                    <td className="whitespace-nowrap py-3 pl-3 text-right text-xs font-medium text-[#111]">
                                         {item.discount > 0 && (
                                             <span className="line-through text-[#ccc] mr-1.5 font-normal">
                                                 {fmt(item.quantity * item.rate, currency)}
