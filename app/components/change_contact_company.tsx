@@ -69,13 +69,13 @@ export default function ChangeContactCompanyDrawer() {
     return (
         <Drawer direction="right" open={openDrawer} onOpenChange={handleOpenChange}>
             <DrawerTrigger asChild>
-                <Button className="mt-5">Change Contact Information</Button>
+                <Button className="mt-5 w-full sm:w-auto">Change Contact Information</Button>
             </DrawerTrigger>
             <DrawerContent>
                 <DrawerHeader>
                     <DrawerTitle>Change Contact Information</DrawerTitle>
                 </DrawerHeader>
-                <div className="flex flex-col gap-5 overflow-y-auto no-scrollbar px-4">
+                <div className="flex flex-col gap-5 overflow-y-auto no-scrollbar px-4 pb-6">
                     <Field>
                         <FieldLabel>Company Email</FieldLabel>
                         <Input placeholder="" type="email" value={companyContact?.companyEmail ?? ""} onChange={(e) => handleChange('companyEmail', e.currentTarget.value)}></Input>

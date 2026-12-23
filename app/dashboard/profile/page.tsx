@@ -27,15 +27,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     const { data } = await supabase.auth.getUser();
 
     return (
-        <section className="p-6">
+        <section className="p-4 md:p-6">
             <h1 className="text-xl font-bold">Profile</h1>
             <p className="text-muted-foreground text-xs">Change your personal and company profile settings.</p>
-            <div className="bg-white border-1 rounded-lg shadow-sm mt-5 p-5">
+            <div className="bg-white border-1 rounded-lg shadow-sm mt-5 p-4 md:p-5">
                 <Tabs defaultValue={defaultTab}>
-                    <TabsList variant={"line"}>
-                        <TabsTrigger value="personal">Personal Profile</TabsTrigger>
-                        <TabsTrigger value="company">Company Profile</TabsTrigger>
-                        <TabsTrigger value="settings">Invoice Settings</TabsTrigger>
+                    <TabsList variant={"line"} className="w-full sm:w-fit">
+                        <TabsTrigger value="personal">Personal<span className="hidden sm:inline">Profile</span></TabsTrigger>
+                        <TabsTrigger value="company">Company<span className="hidden sm:inline">Profile</span></TabsTrigger>
+                        <TabsTrigger value="settings"><span className="hidden sm:inline">Invoice</span>Settings</TabsTrigger>
                     </TabsList>
                     <TabsContent value="personal">
                         <div className="flex flex-col items-start justify-start py-5 gap-6">
@@ -60,9 +60,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                             </Field>
                         </div>
                         <hr></hr>
-                        <div className="flex flex-row items-center justify-between">
+                        <div className="flex flex-col gap-3 pt-5 md:flex-row md:items-center md:justify-between md:gap-5">
 
-                            <span className="flex flex-row gap-5 my-5">
+                            <span className="flex flex-col gap-3 sm:flex-row md:gap-5">
                                 <ChangePassword></ChangePassword>
                                 <ChangeProfileDetails user={data.user}></ChangeProfileDetails>
                             </span>

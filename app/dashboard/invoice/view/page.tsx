@@ -15,6 +15,7 @@ import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginat
 import { formatDate } from "date-fns";
 import { CalendarIcon, ChevronDown, ChevronUp, CircleCheck, Pencil, Receipt, Search, Send, StickyNoteIcon, Trash, Undo2 } from "lucide-react";
 import { getDisplayStatus, INVOICE_STATUS, InvoiceStatus, STATUS_CLASS, STATUS_LABEL } from "@/lib/invoice-status";
+import InvoiceCard, { InvoiceCardRow } from "@/app/components/invoice_card";
 import { fmt } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -128,7 +129,7 @@ export default function ViewInvoices() {
                                     Action <ChevronDown></ChevronDown>
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent>
+                            <DropdownMenuContent align="end">
                                 <DropdownMenuGroup>
                                     <DropdownMenuItem onClick={() => router.push(`./edit/${invoice.id}`)}>
                                         <Pencil />Edit Invoice
@@ -187,7 +188,7 @@ export default function ViewInvoices() {
     }, [getInvoices])
 
     return (
-        <section className="p-6 h-screen flex flex-col">
+        <section className="p-4 md:p-6 md:min-h-screen flex flex-col">
             <Dialog open={deleteTargetId !== null} onOpenChange={(open) => { if (!open) setDeleteTargetId(null); }}>
                 <DialogContent>
                     <DialogHeader>
@@ -205,7 +206,7 @@ export default function ViewInvoices() {
                 </DialogContent>
             </Dialog>
             <h1 className="text-2xl font-bold">View Invoices</h1>
-            <div className="grid grid-cols-3 mt-5 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 mt-5 gap-4 md:gap-5">
                 <div className="flex flex-col gap-2.5">
                     <p className="text-xs">Client Name</p>
                     <InputGroup className="bg-[var(--background)]">
@@ -217,7 +218,22 @@ export default function ViewInvoices() {
                 <DateRangeFilter label="Due Date" range={dueRange} onChange={setDueRange}></DateRangeFilter>
             </div>
             <div className="w-full">
-                <div className="bg-white border-1 rounded-xl mt-5">
+                {/* Phones: one card per invoice instead of the wide table. */}
+                <div className="mt-5 flex flex-col gap-3 md:hidden">
+                    {table.getRowModel().rows.length === 0 ? (
+                        <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No invoices found</p>
+                    ) : table.getRowModel().rows.map((row) => {
+                        const actions = row.getVisibleCells().find((cell) => cell.column.id === "actions");
+                        return (
+                            <InvoiceCard
+                                key={row.id}
+                                invoice={row.original as unknown as InvoiceCardRow}
+                                action={actions && flexRender(actions.column.columnDef.cell, actions.getContext())}
+                            ></InvoiceCard>
+                        );
+                    })}
+                </div>
+                <div className="hidden bg-white border-1 rounded-xl mt-5 md:block">
                     <Table className="[&_th]:px-6 [&_th]:py-3 [&_th]:text-gray-500 [&_td]:font-medium [&_td]:px-6 [&_td]:py-3 [&_th]:text-center text-center">
                         <TableHeader>
                             {table.getHeaderGroups().map((headerGroup) => (
@@ -288,7 +304,7 @@ function DateRangeFilter({ label, range, onChange }: { label: string, range: Dat
                         <CalendarIcon></CalendarIcon>{text}
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="PopoverContent">
+                <PopoverContent align="start" className="w-auto min-w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)]">
                     <Calendar mode="range" selected={range} onSelect={onChange}></Calendar>
                     {range?.from && (
                         <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => onChange(undefined)}>

@@ -11,11 +11,12 @@ export default function DashboardClientLayout({
     return (
         <SidebarProvider>
             <AppSidebar></AppSidebar>
-            <SidebarInset>
-                <header className="flex h-16 items-center gap-4 border-b bg-background px-4">
-                    <SidebarTrigger />
+            <SidebarInset className="min-w-0">
+                <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 md:static md:h-16 md:gap-4">
+                    <SidebarTrigger className="size-10 -ml-2 md:size-7 md:ml-0" />
+                    <span className="text-lg font-bold text-[var(--primary)] md:hidden">Kuita</span>
                 </header>
-                <main className="flex-1 bg-[#F6F6F8]">{children}</main>
+                <main className="min-w-0 flex-1 bg-[#F6F6F8]">{children}</main>
             </SidebarInset>
         </SidebarProvider>
     )

@@ -145,7 +145,7 @@ export default function InvoiceNumberSettings({ format, onFormatChange, nextNumb
 
             <div className="rounded-md border bg-muted/40 px-4 py-3 text-sm">
                 <span className="text-muted-foreground">Next invoice: </span>
-                <span className="font-mono font-semibold">{example}</span>
+                <span className="font-mono font-semibold break-all">{example}</span>
             </div>
             <p className="text-xs text-muted-foreground">
                 Setting the next number lower than invoices you already have can make it clash with them;

@@ -20,7 +20,6 @@ import { useCompanyStore } from "../stores/company.store";
 import { registerFonts } from "@/lib/helper";
 import { LOGO_ACCEPT, validateLogoFile } from "@/lib/logo";
 import { calcInvoiceTotals, calcLineAmount, taxLabel } from "@/lib/invoice-totals";
-import { createDemoContent } from "@/lib/demo-invoice";
 import TaxLinesEditor from "./tax_lines_editor";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -415,7 +414,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
 
     useEffect(() => {
         if (!id) resetInvoice();
-        if (demo) updateInvoice(createDemoContent());
+        if (demo) updateInvoice(demoInvoice());
     }, [])
 
     useEffect(() => {
@@ -433,8 +432,8 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     useEffect(() => {
 
         // Company defaults only fill in new invoices. When editing, the invoice keeps
-        // the details and notes it was saved with. The demo keeps its sample content.
-        if (!userCompany || id || demo) return;
+        // the details and notes it was saved with.
+        if (demo || !userCompany || id) return;
 
         updateInvoice({
             companyName: userCompany.companyName,
@@ -466,7 +465,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
     }, [demo, id, autoNumber, numberFormat, issueDate, getNextInvoiceNumber, updateInvoice])
 
     return (
-        <div className="flex flex-col gap-6 p-5">
+        <div className="flex flex-col gap-6 p-4 md:p-5">
             {setupBlocked ? (
                 <div className="flex flex-row items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
                     <Info size={16} className="mt-0.5 shrink-0 text-amber-600"></Info>
@@ -484,8 +483,8 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                     </div>
                 </div>
             ) : null}
-            {demo ? null : <div className="flex flex-row gap-5 items-center justify-end">
-                <Button variant="outline" disabled={setupBlocked} onClick={() => handleSaveDraft(id)}><Save></Save>Save as Draft</Button>
+            {demo ? null : <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:gap-5 sm:items-center sm:justify-end">
+                <Button variant="outline" className="max-sm:col-span-2" disabled={setupBlocked} onClick={() => handleSaveDraft(id)}><Save></Save>Save as Draft</Button>
                 <Button variant="outline" onClick={onPreview}><EyeIcon></EyeIcon>{showPreview ? "Close Preview" : "Preview PDF"}</Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -500,7 +499,7 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
                     </DropdownMenuContent>
                 </DropdownMenu>
 
-                <hr></hr>
+                <hr className="max-sm:hidden"></hr>
             </div>}
 
             <Dialog open={askMarkSent} onOpenChange={(open) => { if (!markingSent) setAskMarkSent(open); }}>
@@ -527,13 +526,10 @@ export default function InvoiceEditorV2({ user, id, showPreview, demo, onPreview
             {/* <hr></hr> */}
             <MetaSection demo={demo}></MetaSection>
             <hr></hr>
-            <div className="grid md:grid-cols-2 grid-cols-1 space-x-15">
-                {/* The demo has no saved company, so it shows the invoice's sample one, same as the preview. */}
+            <div className="grid md:grid-cols-2 grid-cols-1 md:space-x-15">
                 <SenderSection company={demo
-                    ? { companyName, companyEmail, companyAddress, companyPhoneNumber: companyNumber }
-                    : userCompany}
-                    hideEmptyPhone={demo}
-                ></SenderSection>
+                    ? { companyName, companyEmail, companyPhoneNumber: companyNumber, companyAddress }
+                    : userCompany}></SenderSection>
                 {/* {demo ? <DemoClientSection /> : <ClientSection></ClientSection>} */}
             </div>
             <hr></hr>
@@ -600,7 +596,7 @@ function LogoSection() {
                         <img src={logoUrl} alt="logo" className="h-50 w-50 object-cover rounded border border-border"></img>
                         <button
                             onClick={() => setLogo(null)}
-                            className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center"
+                            className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-7 h-7 md:w-5 md:h-5 flex items-center justify-center"
                         >
                             <X size={10} />
                         </button>
@@ -618,7 +614,7 @@ function LogoSection() {
     )
 }
 
-function SenderSection({ company, hideEmptyPhone = false }: { company: any, hideEmptyPhone?: boolean }) {
+function SenderSection({ company }: { company: any }) {
 
     return (
         <div>
@@ -630,9 +626,9 @@ function SenderSection({ company, hideEmptyPhone = false }: { company: any, hide
                     <Field>
                         <FieldLabel>Company Name</FieldLabel>
                         <p className="text-[var(--primary)] font-bold text-lg">{company?.companyName}</p>
-                        <span className="text-sm flex flex-col pt-5">
+                        <span className="text-sm flex flex-col pt-5 break-words">
                             <p>Email: {company?.companyEmail}</p>
-                            {hideEmptyPhone && !company?.companyPhoneNumber ? null : <p>Tel: {company?.companyPhoneNumber}</p>}
+                            <p>Tel: {company?.companyPhoneNumber}</p>
                             <p>Address: {company?.companyAddress}</p>
                         </span>
                     </Field>
@@ -724,6 +720,23 @@ const DEMO_PARTNERS: PartnerOption[] = [
     },
 ];
 
+// What the landing page demo starts with. Only shown there: it is never saved, and
+// new invoices in the dashboard start from the store's own defaults.
+const demoInvoice = (): Partial<InvoiceData> => ({
+    companyName: "Studio Senja",
+    companyEmail: "hello@studiosenja.example",
+    companyNumber: "+62 812 0000 0000",
+    companyAddress: "Jl. Contoh No. 12, Bandung 40115",
+    partnerId: DEMO_PARTNERS[0].id,
+    items: [
+        { id: crypto.randomUUID(), name: "Logo design", description: "Primary logo and two variations", quantity: 1, discountType: "percentage", discount: 0, rate: 3500000 },
+        { id: crypto.randomUUID(), name: "Landing page", description: "Design and build, one page", quantity: 1, discountType: "percentage", discount: 10, rate: 7500000 },
+        { id: crypto.randomUUID(), name: "Social media posts", description: "Instagram templates", quantity: 6, discountType: "percentage", discount: 0, rate: 250000 },
+    ],
+    notes: "Thank you for your business!",
+    terms: "Payment due within 30 days",
+});
+
 function MetaSection({ demo = false }: { demo?: boolean }) {
     const router = useRouter();
     const invoiceNumber = useInvoiceStore((s) => s.invoice.invoiceNumber);
@@ -779,7 +792,7 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
         <div>
             <p className="text-xl font-bold text-[var(--primary)]">Invoice Details</p>
             <div className="flex flex-col gap-3 py-5">
-                <Field className="w-1/2">
+                <Field className="w-full md:w-1/2">
                     <FieldLabel>Invoice Number</FieldLabel>
                     <Input value={invoiceNumber ?? ""} onChange={(e) => handleChange("invoiceNumber", e)}></Input>
                     {!demo && isNewInvoice && (
@@ -801,7 +814,7 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                         )
                     )}
                 </Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Field>
                         <FieldLabel>Issue Date</FieldLabel>
                         <Popover onOpenChange={setIssueDateOpen} open={issueDateOpen}>
@@ -859,7 +872,7 @@ function MetaSection({ demo = false }: { demo?: boolean }) {
                         <FieldLabel>Choose Partner <span className="text-destructive" aria-hidden="true">*</span><span className="sr-only">(required)</span></FieldLabel>
                         <Popover open={openPartner} onOpenChange={setOpenPartner}>
                             <PopoverTrigger asChild>
-                                <Button className="justify-between" variant="outline">{selectedPartner?.name ?? "Choose Partner"}<ChevronDown></ChevronDown></Button>
+                                <Button className="min-w-0 justify-between" variant="outline"><span className="truncate">{selectedPartner?.name ?? "Choose Partner"}</span><ChevronDown></ChevronDown></Button>
                             </PopoverTrigger>
                             <PopoverContent align="start" className="PopoverContent">
                                 <Command>
@@ -921,6 +934,13 @@ const CURRENCIES = [
     }
 ]
 
+// On phones and tablets each table row turns into a stacked block, so its cells need their own labels.
+const ITEM_CELL = "py-1.5 px-1 max-lg:block max-lg:min-w-0 max-lg:p-0";
+
+function CellLabel({ children }: { children: React.ReactNode }) {
+    return <p className="mb-1.5 text-xs font-medium text-muted-foreground lg:hidden">{children}</p>;
+}
+
 function LineItemRow({ item }: { item: LineItem }) {
     const updateItem = useInvoiceStore((s) => s.updateItem);
     const removeItem = useInvoiceStore((s) => s.removeItem);
@@ -942,18 +962,22 @@ function LineItemRow({ item }: { item: LineItem }) {
     const currencySymbol = CURRENCIES.find((c) => c.code === invoiceCurrency)?.value ?? "$";
 
     return (
-        <TableRow>
-            <TableCell className="py-1.5 px-1">
+        <TableRow className="max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-3 max-lg:rounded-lg max-lg:border! max-lg:p-3 max-lg:hover:bg-transparent">
+            <TableCell className={`${ITEM_CELL} max-lg:col-span-2`}>
+                <CellLabel>Name</CellLabel>
                 <Input value={item.name} placeholder="Item Name" onChange={(e) => updateItem(item.id, { name: e.currentTarget.value })}></Input>
             </TableCell>
-            <TableCell className="py-1.5 px-1">
+            <TableCell className={`${ITEM_CELL} max-lg:col-span-2`}>
+                <CellLabel>Description</CellLabel>
                 <Input value={item.description} placeholder="Item Description" onChange={(e) => updateItem(item.id, { description: e.currentTarget.value })}></Input>
             </TableCell>
-            <TableCell className="py-1.5 px-1">
-                <Input className="text-center w-full" placeholder="Item Quantity" value={item.quantity} onChange={(e) => updateItem(item.id, { quantity: parseFloat(e.currentTarget.value) || 0 })}></Input>
+            <TableCell className={ITEM_CELL}>
+                <CellLabel>Quantity</CellLabel>
+                <Input inputMode="decimal" className="text-center w-full" placeholder="Item Quantity" value={item.quantity} onChange={(e) => updateItem(item.id, { quantity: parseFloat(e.currentTarget.value) || 0 })}></Input>
             </TableCell>
-            <TableCell className="py-1.5 px-1">
-                <ButtonGroup className="flex items-center">
+            <TableCell className={ITEM_CELL}>
+                <CellLabel>Discount</CellLabel>
+                <ButtonGroup className="flex w-full items-center">
                     <Popover open={openDiscountType} onOpenChange={setOpenDiscountType}>
                         <PopoverTrigger className="min-w-fit shrink-0" asChild>
                             <Button variant={"outline"}>
@@ -981,8 +1005,9 @@ function LineItemRow({ item }: { item: LineItem }) {
                     }}></Input>
                 </ButtonGroup>
             </TableCell>
-            <TableCell className="py-1.5 px-1">
-                <ButtonGroup className="flex items-center">
+            <TableCell className={`${ITEM_CELL} max-lg:col-span-2`}>
+                <CellLabel>Rate</CellLabel>
+                <ButtonGroup className="flex w-full items-center">
                     <Popover open={openCurrency} onOpenChange={setOpenCurrency}>
                         <PopoverTrigger className="min-w-fit shrink-0" asChild>
                             <Button variant={"outline"}>
@@ -1004,13 +1029,13 @@ function LineItemRow({ item }: { item: LineItem }) {
                             </Command>
                         </PopoverContent>
                     </Popover>
-                    <Input className="text-right" value={item.rate} onChange={(e) => updateItem(item.id, { rate: parseFloat(e.currentTarget.value) || 0 })}></Input>
+                    <Input inputMode="decimal" className="text-right" value={item.rate} onChange={(e) => updateItem(item.id, { rate: parseFloat(e.currentTarget.value) || 0 })}></Input>
                 </ButtonGroup>
             </TableCell>
-            <TableCell className="py-1.5 px-1">
+            <TableCell className={`${ITEM_CELL} max-lg:col-span-2`}>
 
-                <Button variant="destructive" onClick={() => removeItem(item.id)}>
-                    <Trash2></Trash2>
+                <Button variant="destructive" className="max-lg:w-full max-lg:border max-lg:border-destructive/30 max-lg:bg-transparent max-lg:text-destructive max-lg:shadow-none max-lg:hover:bg-destructive/10" aria-label={`Remove ${item.name || "item"}`} onClick={() => removeItem(item.id)}>
+                    <Trash2></Trash2><span className="lg:hidden">Remove item</span>
                 </Button>
             </TableCell>
         </TableRow>
@@ -1037,24 +1062,24 @@ function LineItemsSections() {
                     <Plus></Plus> Add Item
                 </Button>
             </div> */}
-            <Table className="[&_th]:bg-[var(--primary)] [&_th]:text-white mt-5">
-                <TableHeader>
+            <Table className="[&_th]:bg-[var(--primary)] [&_th]:text-white mt-5 max-lg:block">
+                <TableHeader className="max-lg:hidden">
                     <TableRow>
-                        <TableHead className="min-w-30">Name</TableHead>
-                        <TableHead className="min-w-28">Description</TableHead>
-                        <TableHead className="text-center w-16 min-w-16">Qty</TableHead>
-                        <TableHead className="text-right w-36 min-w-36">Discount</TableHead>
-                        <TableHead className="text-right w-48 min-w-48">Rate</TableHead>
+                        <TableHead className="w-[180px]">Name</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-center w-24">Qty</TableHead>
+                        <TableHead className="text-right w-48">Discount</TableHead>
+                        <TableHead className="text-right w-48">Rate</TableHead>
                         <TableHead className="w-10" />
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="max-lg:block">
                     {items.map((item) => (
                         <LineItemRow key={item.id} item={item}></LineItemRow>
                     ))}
                 </TableBody>
             </Table>
-            <Button variant={"default"} onClick={addItem} className="gap-2 border-dashed mt-1">
+            <Button variant={"default"} onClick={addItem} className="gap-2 border-dashed mt-1 w-full lg:w-auto">
                 <Plus></Plus> Add Item
             </Button>
         </div>
@@ -1110,13 +1135,12 @@ function TaxSection() {
     const totals = calcInvoiceTotals(items, taxes);
 
     return (
-        // Laid out by the editor's own width, not the screen's: beside a preview it can be narrow on a wide screen.
-        <div className="@container">
+        <div>
             <p className="text-xl font-bold text-[var(--primary)] mb-5">Taxes</p>
-            <div className="grid grid-cols-1 @2xl:grid-cols-[minmax(0,1fr)_16rem] gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_16rem] gap-6">
                 <TaxLinesEditor taxes={taxes} onAdd={addTax} onUpdate={updateTax} onRemove={removeTax} />
 
-                <div className="text-sm flex flex-col gap-1.5 @2xl:border-l @2xl:pl-6">
+                <div className="text-sm flex flex-col gap-1.5 lg:border-l lg:pl-6">
                     <div className="flex justify-between text-muted-foreground">
                         <span>Subtotal</span>
                         <span>{fmt(totals.subtotal, currency)}</span>

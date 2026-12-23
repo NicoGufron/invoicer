@@ -6,6 +6,7 @@ import { ColumnDef, flexRender, getCoreRowModel, getFilteredRowModel, getPaginat
 import { useEffect } from "react";
 import { formatDate } from "date-fns/format";
 import { fmt } from "@/lib/utils";
+import InvoiceCard, { InvoiceCardRow } from "./invoice_card";
 import { getDisplayStatus, STATUS_CLASS, STATUS_LABEL } from "@/lib/invoice-status";
 
 export default function RecentInvoicesDashboard() {
@@ -52,7 +53,16 @@ export default function RecentInvoicesDashboard() {
     return (
         <div className="">
             <p className="text-xl font-bold text-[var(--primary)]">Recent Invoices</p>
-            <div className="bg-white rounded-xl mt-2.5">
+            <div className="mt-2.5 flex flex-col gap-3 md:hidden">
+                {invoices.length === 0 ? (
+                    <p className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground">No invoices found.</p>
+                ) : (
+                    table.getRowModel().rows.map((row) => (
+                        <InvoiceCard key={row.id} invoice={row.original as unknown as InvoiceCardRow}></InvoiceCard>
+                    ))
+                )}
+            </div>
+            <div className="hidden bg-white rounded-xl mt-2.5 md:block">
                 <Table className="[&_th]:px-6 [&_th]:py-3 [&_th]:text-[#1a1a1a] [&_th]:bg-white [&_td]:font-medium [&_td]:px-6 [&_td]:py-3 [&_th]:text-center text-center">
                     <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (

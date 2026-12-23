@@ -203,7 +203,7 @@ export default function Settings() {
                                     <button
                                         type="button"
                                         onClick={handleRemoveLogo}
-                                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center"
+                                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-7 h-7 md:w-5 md:h-5 flex items-center justify-center"
                                     >
                                         <X size={10} />
                                     </button>
@@ -218,7 +218,7 @@ export default function Settings() {
                             )
                         }
                     </div>
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
                         <div className="flex flex-col items-start gap-2.5">
                             <p className="font-bold text-sm">Set Default Currency</p>
@@ -270,7 +270,7 @@ export default function Settings() {
                         />
                     </div>
                 </div>
-                <Button className="mt-5" onClick={handleUpdateCompany} disabled={isUpdating || isSavingLogo}>{isUpdating || isSavingLogo ? <Spinner></Spinner> : "Save changes"}</Button>
+                <Button className="mt-5 w-full sm:w-auto" onClick={handleUpdateCompany} disabled={isUpdating || isSavingLogo}>{isUpdating || isSavingLogo ? <Spinner></Spinner> : "Save changes"}</Button>
             </div>
         </div >
     )

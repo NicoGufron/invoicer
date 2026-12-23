@@ -28,13 +28,13 @@ export default function CompanyInfo() {
                 </ItemContent>
             </Item>
             <div className="flex flex-col gap-5 rounded-xl w-full">
-                <Accordion type="multiple" className="border rounded-lg px-5">
+                <Accordion type="multiple" className="border rounded-lg px-4 md:px-5">
                     <AccordionItem value="compro" className="border-b last:border-b-0">
                         <AccordionTrigger className="text-md font-bold">Company Profile Information</AccordionTrigger>
                         <AccordionContent>
                             <div className="flex flex-col">
 
-                                <div className="grid grid-cols-2 gap-5 mb-5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
                                     <Field>
                                         <FieldLabel className="font-bold">Company Name</FieldLabel>
                                         <p>{company?.companyName || "-"}</p>
@@ -48,7 +48,7 @@ export default function CompanyInfo() {
                                         <p>{company?.companyDescription || "-"}</p>
                                     </Field>
                                 </div>
-                                <div className="grid grid-cols-2 gap-5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                     <Field>
                                         <FieldLabel className="font-bold">Country</FieldLabel>
                                         <p>{company?.country || "-"}</p>

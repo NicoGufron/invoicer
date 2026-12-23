@@ -41,10 +41,10 @@ export default function FeedbackForm() {
     }
 
     return (
-        <div className="p-6 h-full">
+        <div className="p-4 md:p-6 h-full">
             <h1 className="text-2xl font-bold">Feedback</h1>
             <p>Any feedback is greatly appreaciated to improve this website</p>
-            <div className="border border-input p-5 rounded-xl bg-[var(--background)] mt-5 mx-auto">
+            <div className="border border-input p-4 md:p-5 rounded-xl bg-[var(--background)] mt-5 mx-auto">
                 <div className="flex flex-col">
                     <FieldGroup>
                         <Field>
@@ -72,18 +72,18 @@ export default function FeedbackForm() {
                        <RadioGroup value={form.recommendWebsite} onValueChange={(e) => handleChange('recommendWebsite', e)}>
                         <FieldLabel>Would you recommend this website for others?</FieldLabel>
                         <div className="flex items-center gap-3">
-                            <RadioGroupItem value="yes"></RadioGroupItem>
-                            <Label>Yes</Label>
+                            <RadioGroupItem id="recommend-yes" value="yes"></RadioGroupItem>
+                            <Label htmlFor="recommend-yes" className="py-1.5">Yes</Label>
                         </div>
                         <div className="flex items-center gap-3">
-                            <RadioGroupItem value="no"></RadioGroupItem>
-                            <Label>No</Label>
+                            <RadioGroupItem id="recommend-no" value="no"></RadioGroupItem>
+                            <Label htmlFor="recommend-no" className="py-1.5">No</Label>
                         </div>
                        </RadioGroup>
                     </FieldGroup>
                 </div>
                 <div className="mt-5">
-                    <Button onClick={handleSubmit} disabled={isLoading}>{isLoading ? <Spinner></Spinner> : "Submit Form"}</Button>
+                    <Button className="w-full sm:w-auto" onClick={handleSubmit} disabled={isLoading}>{isLoading ? <Spinner></Spinner> : "Submit Form"}</Button>
                 </div>
             </div >
         </div >

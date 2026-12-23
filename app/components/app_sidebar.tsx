@@ -1,17 +1,24 @@
 "use client"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, useSidebar } from "@/components/ui/sidebar";
 import { ChevronDown, FileText, Home, LogOut, User, Users, UserStar } from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "../stores/auth.store";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export function AppSidebar() {
     const router = useRouter();
     const pathname = usePathname();
 
     const { logout } = useAuthStore();
+    const { setOpenMobile } = useSidebar();
+
+    // On phones the menu covers the page, so close it once a new page opens.
+    useEffect(() => {
+        setOpenMobile(false);
+    }, [pathname, setOpenMobile]);
 
     const handleLogout = async () => {
         const res = await logout();
@@ -20,7 +27,7 @@ export function AppSidebar() {
     }
 
     const getLink = (path: string, isLogout: boolean) => {
-        const baseClass = "font-semibold py-3 bg-transparent flex flex-row gap-2 items-center rounded-lg text-sm";
+        const baseClass = "font-semibold py-3 bg-transparent flex flex-row gap-2 items-center rounded-lg text-sm h-11 md:h-8";
 
         if (isLogout) {
             return `${baseClass} cursor-pointer hover:bg-red-600 text-[#FF0000] hover:text-white`;
@@ -57,9 +64,9 @@ export function AppSidebar() {
                             </SidebarMenuItem>
                             <SidebarMenuItem>
                                 {/* <SidebarMenuButton> */}
-                                <Collapsible>
+                                <Collapsible defaultOpen={pathname.startsWith("/dashboard/invoice")}>
                                     <CollapsibleTrigger asChild>
-                                        <SidebarMenuButton className="font-semibold">
+                                        <SidebarMenuButton className="font-semibold h-11 md:h-8">
                                             <FileText></FileText>
                                             Invoice
                                         </SidebarMenuButton>
@@ -67,12 +74,12 @@ export function AppSidebar() {
                                     <CollapsibleContent>
                                         <SidebarMenuSub>
                                             <SidebarMenuSubItem>
-                                                <SidebarMenuButton className={getLink("/dashboard/invoice/create", false)}>
+                                                <SidebarMenuButton asChild className={getLink("/dashboard/invoice/create", false)}>
                                                     <Link href="/dashboard/invoice/create">Create Invoice</Link>
                                                 </SidebarMenuButton>
                                             </SidebarMenuSubItem>
                                             <SidebarMenuSubItem>
-                                                <SidebarMenuButton className={getLink("/dashboard/invoice/view", false)}>
+                                                <SidebarMenuButton asChild className={getLink("/dashboard/invoice/view", false)}>
                                                     <Link href="/dashboard/invoice/view">View Invoice</Link>
                                                 </SidebarMenuButton>
                                             </SidebarMenuSubItem>

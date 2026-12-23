@@ -27,9 +27,9 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
     return (
         <div className="flex flex-col gap-2">
             {taxes.length > 0 && (
-                <div className="grid grid-cols-[minmax(0,1fr)_5rem_9rem_2.5rem] gap-2 px-1 text-xs font-medium text-muted-foreground">
-                    <span>Name</span>
-                    <span>Rate (%)</span>
+                <div className="flex justify-end sm:grid sm:grid-cols-[1fr_7rem_9rem_2.5rem] gap-2 px-1 text-xs font-medium text-muted-foreground">
+                    <span className="max-sm:hidden">Name</span>
+                    <span className="max-sm:hidden">Rate (%)</span>
                     <span className="flex flex-row items-center gap-2.5">Effect
                         {/* A Popover, not a Tooltip: it opens on click or tap, so it works on phones too. */}
                         <Popover>
@@ -43,7 +43,7 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
                                     <Info size={14} />
                                 </button>
                             </PopoverTrigger>
-                            <PopoverContent align="start" className="w-80 p-3 text-xs">
+                            <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-3 text-xs">
                                 <ul className="flex flex-col gap-1.5">
                                     <li><b>Added (+)</b>: Charged on top of the total, e.g. PPN or VAT</li>
                                     <li><b>Withheld (−)</b>: Deducted by the client and paid to the tax office for you, e.g. PPh 23</li>
@@ -51,13 +51,14 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
                             </PopoverContent>
                         </Popover>
                     </span>
-                    <span />
+                    <span className="max-sm:hidden" />
                 </div>
             )}
 
             {taxes.map((tax) => (
-                <div key={tax.id} className="grid grid-cols-[minmax(0,1fr)_5rem_9rem_2.5rem] gap-2 items-center">
+                <div key={tax.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] gap-2 items-center max-sm:rounded-lg max-sm:border max-sm:p-3 sm:grid-cols-[1fr_7rem_9rem_2.5rem]">
                     <Input
+                        className="max-sm:col-span-3"
                         value={tax.name}
                         placeholder="Tax name"
                         aria-label="Tax name"
@@ -97,7 +98,7 @@ export default function TaxLinesEditor({ taxes, onAdd, onUpdate, onRemove }: Pro
                         <Plus /> Add tax <ChevronDown />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
+                <DropdownMenuContent align="start" className="max-w-[calc(100vw-2rem)]">
                     {TAX_PRESETS.map((preset) => (
                         <DropdownMenuItem key={preset.key} onClick={() => onAdd(newTaxLine(preset))}>
                             <span className="flex flex-col">

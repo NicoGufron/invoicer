@@ -31,24 +31,24 @@ export default async function Home() {
     const setupHref = missingDetails[0]?.href ?? "/dashboard/profile";
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-bold">Welcome, {user.data.user?.user_metadata.fullName}</h1>
+        <div className="p-4 md:p-6">
+            <h1 className="text-xl font-bold break-words md:text-2xl">Welcome, {user.data.user?.user_metadata.fullName}</h1>
             <div className="flex flex-col items-start justify-start">
                 {missingDetails.length > 0 ? (
                     <Item variant="outline" className="mt-3 bg-white">
                         <ItemMedia><Info size={16}></Info></ItemMedia>
                         <ItemContent>
                             <ItemTitle className="font-bold">Complete your profile setup</ItemTitle>
-                            <ItemDescription>Add these details so they&apos;re ready when you create and download invoices:</ItemDescription>
+                            <ItemDescription className="line-clamp-none">Add these details so they&apos;re ready when you create and download invoices:</ItemDescription>
                             <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
                                 {missingDetails.map((item) => (
                                     <li key={item.label}>{item.label} <span className="text-xs">({item.where})</span></li>
                                 ))}
                             </ul>
                         </ItemContent>
-                        <ItemActions>
-                            <Link href={setupHref}>
-                                <Button size="sm" className="cursor-pointer">Setup Now</Button>
+                        <ItemActions className="max-sm:w-full">
+                            <Link className="max-sm:w-full" href={setupHref}>
+                                <Button size="sm" className="cursor-pointer max-sm:h-10 max-sm:w-full">Setup Now</Button>
                             </Link>
                         </ItemActions>
                     </Item>
@@ -69,7 +69,7 @@ export default async function Home() {
             <hr className="my-5"></hr>
             <div className="">
                 <p className="text-xl font-bold text-[var(--primary)]">Quick Links</p>
-                <div className="grid grid-cols-3 mt-3 space-x-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mt-3 gap-3 md:gap-5">
 
                     <Item variant={"outline"} className="bg-white" asChild>
                         <Link href="/dashboard/invoice/create">

@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 import OAuthButtons from "../components/oauth_buttons";
 import AuthShowcase from "../components/auth_showcase";
+import HomeLogo from "../components/home_logo";
 
 export default function LoginPage() {
 
@@ -38,40 +39,42 @@ export default function LoginPage() {
     return (
         <div className="min-h-dvh md:h-screen p-2">
             <div className="grid grid-cols-1 md:grid-cols-2 min-h-[calc(100dvh-1rem)] md:h-full">
-                <div className="flex flex-col items-center justify-center">
-                    <div className="md:hidden w-full rounded-xl bg-[var(--primary)] px-6 py-5 mb-4">
-                        <p className="text-xl uppercase font-bold text-white tracking-widest">Kuita</p>
-                        <p className="text-sm text-white/80">Get paid for the work you already did.</p>
-                    </div>
-                    <div className="p-5 flex flex-col w-full max-w-md md:w-3/4 lg:w-1/2 justify-center gap-5 rounded-xl">
-                        <p className="text-3xl font-bold text-center text-[var(--primary)]">Login</p>
-                        <p className="text-sm pb-5 text-center text-muted-foreground">Welcome back!</p>
-                        <OAuthButtons></OAuthButtons>
-                        <Field>
-                            <FieldLabel>Email</FieldLabel>
-                            <Input type="email" autoComplete="email" placeholder="Your email"onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
-                        </Field>
-                        <Field>
-                            <span className="flex flex-row justify-between">
-                                <FieldLabel>Password</FieldLabel>
-                                <p className="float-right text-sm text-center"><Link href="/forgot-password" className="text-[var(--primary)] hover:underline">Forgot password?</Link></p>
+                <div className="flex flex-col">
+                    <HomeLogo></HomeLogo>
+                    <div className="flex flex-1 flex-col items-center justify-center">
+                        <div className="md:hidden w-full rounded-xl bg-[var(--primary)] px-6 py-5 mb-4">
+                            <p className="font-semibold text-white">Get paid for the work you already did.</p>
+                        </div>
+                        <div className="p-5 flex flex-col w-full max-w-md md:w-3/4 lg:w-1/2 justify-center gap-5 rounded-xl">
+                            <p className="text-3xl font-bold text-center text-[var(--primary)]">Login</p>
+                            <p className="text-sm pb-5 text-center text-muted-foreground">Welcome back!</p>
+                            <OAuthButtons></OAuthButtons>
+                            <Field>
+                                <FieldLabel>Email</FieldLabel>
+                                <Input type="email" autoComplete="email" placeholder="Your email"onBlur={(e) => setEmail(e.currentTarget.value)}></Input>
+                            </Field>
+                            <Field>
+                                <span className="flex flex-row justify-between">
+                                    <FieldLabel>Password</FieldLabel>
+                                    <p className="float-right text-sm text-center"><Link href="/forgot-password" className="text-[var(--primary)] hover:underline">Forgot password?</Link></p>
 
-                            </span>
-                            <InputGroup>
-                                <InputGroupInput type={showPassword ? "text" : "password"} placeholder="Your password" onBlur={(e) => setPassword(e.currentTarget.value)}></InputGroupInput>
-                                <InputGroupAddon align={"inline-end"}>
-                                    <InputGroupButton onClick={() => setShowPassword(!showPassword)}>
-                                        {
-                                            showPassword ? <EyeOff></EyeOff> :
-                                                <Eye></Eye>
+                                </span>
+                                <InputGroup>
+                                    <InputGroupInput type={showPassword ? "text" : "password"} placeholder="Your password" onBlur={(e) => setPassword(e.currentTarget.value)}></InputGroupInput>
+                                    <InputGroupAddon align={"inline-end"}>
+                                        <InputGroupButton onClick={() => setShowPassword(!showPassword)}>
+                                            {
+                                                showPassword ? <EyeOff></EyeOff> :
+                                                    <Eye></Eye>
 
-                                        }
-                                    </InputGroupButton>
-                                </InputGroupAddon>
-                            </InputGroup>
-                        </Field>
-                        <Button onClick={handleLogin} className="bg-[var(--primary)] w-full cursor-pointer">{isLoading ? <Spinner></Spinner> : "Login"}</Button>
-                        <p className="text-sm text-center">Don&apos;t have any account? <Link href="/register" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Click here</Link></p>
+                                            }
+                                        </InputGroupButton>
+                                    </InputGroupAddon>
+                                </InputGroup>
+                            </Field>
+                            <Button onClick={handleLogin} className="bg-[var(--primary)] w-full cursor-pointer">{isLoading ? <Spinner></Spinner> : "Login"}</Button>
+                            <p className="text-sm text-center">Don&apos;t have any account? <Link href="/register" className="border-b-1 border-[#101010] hover:text-[var(--primary)] font-bold transition">Click here</Link></p>
+                        </div>
                     </div>
                 </div>
                 <AuthShowcase />

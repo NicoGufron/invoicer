@@ -10,7 +10,7 @@ export default async function EditInvoice({params} : {params : Promise<{id : str
     const { data : { user }} = await supabase.auth.getUser();
 
     return(
-        <section className="p-6 h-screen flex flex-col">
+        <section className="p-4 md:p-6 xl:h-screen flex flex-col">
             <InvoiceLayout user={user} id={id}></InvoiceLayout>
         </section>    
     );

@@ -8,7 +8,7 @@ export default async function CreateInvoice() {
     const { data: { user } } = await supabase.auth.getUser();
 
     return (
-        <section className="p-6 min-h-auto flex flex-col">
+        <section className="p-4 md:p-6 min-h-auto flex flex-col">
             <InvoiceLayout user={user}></InvoiceLayout>
         </section>
     )

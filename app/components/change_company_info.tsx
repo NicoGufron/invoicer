@@ -56,13 +56,13 @@ export default function ChangeCompanyInfoDrawer() {
     return (
         <Drawer direction="right" onOpenChange={handleOpenChange} open={openDrawer}>
             <DrawerTrigger asChild>
-                <Button className="mt-5">Change Company Information</Button>
+                <Button className="mt-5 w-full sm:w-auto">Change Company Information</Button>
             </DrawerTrigger>
             <DrawerContent className="max-w-[600px]">
                 <DrawerHeader>
                     <DrawerTitle>Change Company Information</DrawerTitle>
                 </DrawerHeader>
-                <div className="flex flex-col gap-5 overflow-y-auto no-scrollbar px-4">
+                <div className="flex flex-col gap-5 overflow-y-auto no-scrollbar px-4 pb-6">
                     <Field>
                         <FieldLabel>Company Name<span className="text-destructive" aria-hidden="true">*</span></FieldLabel>
                         <Input placeholder="Your company name" name="name" value={companyData?.companyName ?? ""} onChange={(e) => handleChange("companyName", e.currentTarget.value)}></Input>
